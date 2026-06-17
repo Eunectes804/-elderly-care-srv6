@@ -228,12 +228,34 @@
             .stats-row { grid-template-columns: repeat(2, 1fr); }
             .panels-row { grid-template-columns: 1fr; }
             .bed-grid { grid-template-columns: repeat(3, 1fr); }
-            .main-layout { flex-direction: column; }
+            .main-layout { flex-direction: column; padding: 10px; gap: 10px; }
             .side-panel { width: 100%; position: static; max-height: 400px; }
+            .topbar { padding: 10px 15px; flex-wrap: wrap; gap: 8px; }
+            .topbar .brand { font-size: 1rem; }
+            .topbar .nav-links { gap: 8px; }
+            .topbar .nav-links a { font-size: 0.8rem; padding: 6px 10px; }
+            .user-menu { gap: 8px; }
+            .emergency-banner { padding: 12px 15px; }
+            .emergency-banner h2 { font-size: 1.1rem; }
+            .emergency-banner .btn-respond { font-size: 0.85rem; padding: 8px 20px; }
         }
         @media (max-width: 768px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .stat-card { padding: 12px; }
+            .stat-icon { width: 40px; height: 40px; font-size: 1.2rem; border-radius: 10px; }
+            .stat-info .stat-val { font-size: 1.3rem; }
+            .stat-info .stat-label { font-size: 0.7rem; }
+            .bed-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .bed-card { padding: 10px; }
+            .bed-card .bed-name { font-size: 0.85rem; }
+            .network-indicator { font-size: 0.7rem; padding: 4px 8px; }
+            .topbar .nav-links { width: 100%; justify-content: center; }
+        }
+        @media (max-width: 480px) {
             .stats-row { grid-template-columns: 1fr; }
             .bed-grid { grid-template-columns: repeat(2, 1fr); }
+            .topbar .brand { width: 100%; text-align: center; }
+            .topbar .user-menu { width: 100%; justify-content: center; }
         }
     </style>
 </head>

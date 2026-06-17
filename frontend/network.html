@@ -46,6 +46,31 @@
         .pk-eth { background: #34495e; } .pk-ip { background: #2980b9; } .pk-srh { background: transparent; width: 0; padding: 0; flex: 0; overflow: hidden;}
         .pk-data { background: #27ae60; }
         .srv6-active .pk-srh { flex: 2; padding: 10px 5px; background: #8e44ad; }
+
+        /* 移动端响应式 */
+        @media (max-width: 992px) {
+            .container-fluid.d-flex { flex-direction: column; }
+            .sidebar { width: 100% !important; height: auto; padding: 10px 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+            .sidebar .nav-item { display: none; }
+            .sidebar .position-absolute { position: static !important; width: auto !important; padding: 0 !important; }
+            .flex-grow-1 { padding: 10px !important; }
+            .kp-card { padding: 12px; }
+            .kp-val { font-size: 1.4rem; }
+            .row.g-3.mb-3 { flex-wrap: wrap; }
+            .col-md-3 { flex: 0 0 50%; max-width: 50%; }
+            .panel { padding: 12px; }
+            #topoChart { height: 350px !important; }
+            #latencyChart { height: 160px !important; }
+            #srv6LineChart { height: 280px !important; }
+            .packet-struct { flex-wrap: wrap; }
+            .pk-block { font-size: 0.65rem; padding: 6px 3px; }
+        }
+        @media (max-width: 576px) {
+            .col-md-3 { flex: 0 0 100%; max-width: 100%; }
+            .sidebar { justify-content: center; }
+            #topoChart { height: 280px !important; }
+            .btn-cyber-danger { font-size: 0.8rem; padding: 6px 12px; }
+        }
     </style>
 </head>
 <body>

@@ -105,9 +105,33 @@
         .summary-card .lbl { font-size: 0.8rem; color: #7f8c8d; }
 
         /* 响应式 */
+        @media (max-width: 1200px) {
+            .main-content { padding: 15px; }
+            .topbar { padding: 10px 15px; flex-wrap: wrap; gap: 8px; }
+            .topbar .brand { font-size: 1rem; }
+            .topbar .nav-links { gap: 6px; }
+            .topbar .nav-links a { font-size: 0.8rem; padding: 6px 10px; }
+        }
         @media (max-width: 992px) {
             .charts-row { grid-template-columns: 1fr; }
+            .summary-cards { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .filter-bar { flex-wrap: wrap; gap: 8px; }
+            .table-container { overflow-x: auto; }
+            .table-container table { font-size: 0.75rem; }
+            .table-container th, .table-container td { padding: 8px 10px; }
+        }
+        @media (max-width: 768px) {
             .summary-cards { grid-template-columns: 1fr; }
+            .summary-card { padding: 10px 14px; }
+            .summary-card .val { font-size: 1.2rem; }
+            .filter-bar { flex-direction: column; }
+            .filter-bar .filter-group.ms-auto { margin-left: 0 !important; }
+            .topbar .nav-links { width: 100%; justify-content: center; }
+            .pagination-bar { flex-direction: column; gap: 8px; text-align: center; }
+        }
+        @media (max-width: 480px) {
+            .chart-panel { padding: 12px; }
+            .topbar .brand { width: 100%; text-align: center; }
         }
     </style>
 </head>
