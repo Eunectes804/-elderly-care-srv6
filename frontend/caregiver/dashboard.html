@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>护理看护仪表板 - 智慧养老算网协同系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #f0f4f8;
+            --card-bg: #ffffff;
+            --text-primary: #1a1a2e;
+            --text-secondary: #6c757d;
+            --accent: #4dc2f8;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --border: #e9ecef;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Segoe UI', 'Noto Sans SC', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* 顶部导航 */
+        .topbar {
+            background: white;
+            padding: 12px 30px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .topbar .brand { font-size: 1.25rem; font-weight: 700; color: #1a1a2e; }
+        .topbar .brand i { color: #4dc2f8; margin-right: 8px; }
+        .topbar .nav-links { display: flex; gap: 20px; }
+        .topbar .nav-links a {
+            text-decoration: none; color: #6c757d; font-weight: 500;
+            padding: 8px 16px; border-radius: 8px; transition: 0.3s;
+        }
+        .topbar .nav-links a:hover, .topbar .nav-links a.active {
+            background: #e8f4fd; color: #4dc2f8;
+        }
+        .user-menu { display: flex; align-items: center; gap: 15px; }
+
+        /* 主布局 */
+        .main-layout { display: flex; padding: 20px 30px; gap: 20px; }
+        .content-main { flex: 1; display: flex; flex-direction: column; gap: 20px; }
+
+        /* 统计卡片行 */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .stat-card {
+            background: var(--card-bg); border-radius: 16px; padding: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            display: flex; align-items: center; gap: 16px;
+            transition: 0.3s; cursor: pointer; border: 1px solid var(--border);
+        }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+        .stat-icon {
+            width: 56px; height: 56px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.6rem;
+        }
+        .stat-icon.blue { background: #e8f4fd; color: #4dc2f8; }
+        .stat-icon.green { background: #e6f9f0; color: #2ecc71; }
+        .stat-icon.orange { background: #fef3e2; color: #f39c12; }
+        .stat-icon.red { background: #fde8e8; color: #e74c3c; }
+        .stat-info .stat-val { font-size: 1.8rem; font-weight: 800; line-height: 1.2; }
+        .stat-info .stat-label { font-size: 0.85rem; color: #6c757d; }
+        .stat-info .stat-change { font-size: 0.75rem; margin-top: 2px; }
+
+        /* 两列面板布局 */
+        .panels-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .panel {
+            background: var(--card-bg); border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            border: 1px solid var(--border); overflow: hidden;
+        }
+        .panel-header {
+            padding: 16px 20px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .panel-header h5 { margin: 0; font-weight: 700; font-size: 1rem; }
+        .panel-body { padding: 20px; }
+
+        /* 床位状态网格 */
+        .bed-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .bed-card {
+            background: #fafbfc; border-radius: 12px; padding: 16px;
+            border: 2px solid #e9ecef; cursor: pointer; transition: 0.3s;
+            position: relative; overflow: hidden;
+        }
+        .bed-card:hover { border-color: #4dc2f8; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+        .bed-card.alert-danger {
+            border-color: #e74c3c; background: #fff5f5;
+            animation: dangerPulse 1.5s infinite;
+        }
+        .bed-card.alert-warning { border-color: #f39c12; background: #fffdf5; }
+        .bed-card .bed-id { font-size: 0.75rem; color: #adb5bd; margin-bottom: 4px; }
+        .bed-card .bed-name { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+        .bed-card .bed-stats { display: flex; justify-content: space-between; font-size: 0.8rem; }
+        .bed-status-dot {
+            width: 10px; height: 10px; border-radius: 50%;
+            display: inline-block; margin-right: 6px;
+        }
+        .dot-normal { background: #2ecc71; }
+        .dot-warning { background: #f39c12; }
+        .dot-danger { background: #e74c3c; animation: blink 1s infinite; }
+        @keyframes dangerPulse {
+            0% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(231, 76, 60, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
+        }
+        @keyframes blink { 50% { opacity: 0.3; } }
+
+        /* 右侧事件面板 */
+        .side-panel {
+            width: 380px; background: white; border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04); border: 1px solid var(--border);
+            display: flex; flex-direction: column; max-height: calc(100vh - 100px);
+            position: sticky; top: 90px;
+        }
+        .side-panel .panel-header { flex-shrink: 0; }
+        .event-list { flex: 1; overflow-y: auto; padding: 12px 16px; }
+        .event-item {
+            display: flex; gap: 12px; padding: 12px;
+            border-radius: 10px; margin-bottom: 8px;
+            transition: 0.3s; cursor: pointer;
+        }
+        .event-item:hover { background: #f8f9fa; }
+        .event-item.danger { background: #fff5f5; border-left: 4px solid #e74c3c; }
+        .event-item.warning { background: #fffdf5; border-left: 4px solid #f39c12; }
+        .event-item.info { border-left: 4px solid #4dc2f8; }
+        .event-icon {
+            width: 36px; height: 36px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; font-size: 0.9rem;
+        }
+        .event-body { flex: 1; min-width: 0; }
+        .event-body .event-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 2px; }
+        .event-body .event-desc { font-size: 0.8rem; color: #6c757d; }
+        .event-body .event-time { font-size: 0.75rem; color: #adb5bd; margin-top: 4px; }
+
+        /* 告警弹窗 */
+        .emergency-banner {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+            background: rgba(231, 76, 60, 0.95); color: white;
+            padding: 20px 40px; text-align: center;
+            transform: translateY(-100%); transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 40px rgba(231, 76, 60, 0.5);
+            backdrop-filter: blur(10px);
+        }
+        .emergency-banner.show { transform: translateY(0); }
+        .emergency-banner h2 { margin: 0 0 8px 0; font-weight: 900; letter-spacing: 1px; }
+        .emergency-banner .btn-respond {
+            background: white; color: #e74c3c; font-weight: 700;
+            padding: 10px 30px; border-radius: 30px; border: none;
+            margin-top: 10px; cursor: pointer; transition: 0.3s;
+        }
+        .emergency-banner .btn-respond:hover { transform: scale(1.05); }
+
+        /* 家属通知弹窗 */
+        .family-notify-toast {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: white; border-radius: 16px; z-index: 10000;
+            width: 450px; max-width: 95vw; box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            display: none; overflow: hidden;
+        }
+        .family-notify-toast.show { display: block; animation: popIn 0.3s ease; }
+        @keyframes popIn { from { transform: translate(-50%, -50%) scale(0.8); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+        .family-notify-toast .toast-head {
+            padding: 18px 24px; background: linear-gradient(135deg, #e74c3c, #c0392b); color: white;
+            display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem;
+        }
+        .family-notify-toast .toast-body { padding: 20px 24px; }
+        .family-card {
+            background: #fef3e2; border: 1px solid #f39c12; border-radius: 10px;
+            padding: 14px; margin: 8px 0; display: flex; align-items: center; gap: 12px;
+        }
+        .family-card .fam-avatar {
+            width: 44px; height: 44px; border-radius: 50%;
+            background: #f39c12; color: white; display: flex; align-items: center;
+            justify-content: center; font-size: 1.2rem; font-weight: 700; flex-shrink: 0;
+        }
+        .family-card .fam-info { flex: 1; }
+        .family-card .fam-info .fam-name { font-weight: 700; color: #2c3e50; }
+        .family-card .fam-info .fam-relation { font-size: 0.8rem; color: #7f8c8d; }
+        .family-card .fam-info .fam-phone { font-size: 0.85rem; color: #3498db; }
+        .notify-status { 
+            padding: 10px 14px; border-radius: 8px; margin-top: 10px;
+            font-size: 0.9rem; font-weight: 600; display: none;
+        }
+        .notify-status.success { display: block; background: #e6f9f0; color: #27ae60; border: 1px solid #2ecc71; }
+        .notify-status.sending { display: block; background: #e8f4fd; color: #3498db; border: 1px solid #3498db; }
+
+        /* 手机震动动画 */
+        @keyframes phoneVibrate {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(8deg); }
+            50% { transform: rotate(-8deg); }
+            75% { transform: rotate(4deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* 遮盖层 */
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: none; }
+        .overlay.show { display: block; }
+
+        /* 详情弹窗 */
+        .network-indicator {
+            display: flex; align-items: center; gap: 8px;
+            padding: 6px 12px; border-radius: 20px;
+            font-size: 0.8rem; font-weight: 600;
+        }
+        .network-indicator.srv6-active { background: #e6f9f0; color: #2ecc71; }
+        .network-indicator.congested { background: #fde8e8; color: #e74c3c; }
+
+        /* 响应式 */
+        @media (max-width: 1200px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .panels-row { grid-template-columns: 1fr; }
+            .bed-grid { grid-template-columns: repeat(3, 1fr); }
+            .main-layout { flex-direction: column; }
+            .side-panel { width: 100%; position: static; max-height: 400px; }
+        }
+        @media (max-width: 768px) {
+            .stats-row { grid-template-columns: 1fr; }
+            .bed-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <!-- 紧急告警横幅 -->
+    <div class="emergency-banner" id="emergencyBanner">
+        <h2><i class="bi bi-exclamation-diamond-fill"></i> 紧急生命体征告警！</h2>
+        <p id="emergencyText" style="font-size:1.1rem; margin:0;">检测到老人跌倒事件，SRv6生命通道已自动建立！</p>
+        <button class="btn-respond" onclick="dismissEmergency()">
+            <i class="bi bi-telephone-outbound"></i> 收到！立即前往救援
+        </button>
+    </div>
+
+    <!-- 顶部导航 -->
+    <div class="topbar">
+        <div class="brand">
+            <i class="bi bi-heart-pulse-fill"></i> 全域智慧养老看护中枢
+        </div>
+        <div class="nav-links">
+            <a href="dashboard.html" class="active"><i class="bi bi-speedometer2"></i> 仪表板</a>
+            <a href="alarm.html"><i class="bi bi-bell-fill"></i> 告警中心</a>
+            <a href="history.html"><i class="bi bi-clock-history"></i> 历史记录</a>
+        </div>
+        <div class="user-menu">
+            <div class="network-indicator srv6-active" id="netIndicator">
+                <i class="bi bi-shield-check"></i> SRv6 保护中
+            </div>
+            <span class="text-muted small"><i class="bi bi-person-circle"></i> 张护士</span>
+            <a href="../login.html" class="btn btn-outline-secondary btn-sm rounded-pill">退出</a>
+        </div>
+    </div>
+
+    <div class="main-layout">
+        <!-- 主内容区 -->
+        <div class="content-main">
+            <!-- 统计卡片 -->
+            <div class="stats-row">
+                <div class="stat-card" onclick="location.href='alarm.html'">
+                    <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-val">32</div>
+                        <div class="stat-label">在住老人总数</div>
+                        <div class="stat-change text-success"><i class="bi bi-arrow-up-short"></i> 本月新增2位</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-val text-success" id="statNormal">28</div>
+                        <div class="stat-label">体征平稳</div>
+                        <div class="stat-change text-muted">占比 87.5%</div>
+                    </div>
+                </div>
+                <div class="stat-card" onclick="location.href='alarm.html?filter=L2'">
+                    <div class="stat-icon orange"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-val text-warning" id="statWarning">2</div>
+                        <div class="stat-label">异常关注</div>
+                        <div class="stat-change text-muted">需跟进处理</div>
+                    </div>
+                </div>
+                <div class="stat-card" onclick="location.href='alarm.html?filter=L1'">
+                    <div class="stat-icon red"><i class="bi bi-exclamation-octagon-fill"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-val text-danger" id="statDanger">2</div>
+                        <div class="stat-label">L1 致命危险</div>
+                        <div class="stat-change text-danger fw-bold">SRv6专线已激活</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 图表面板 -->
+            <div class="panels-row">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h5><i class="bi bi-graph-up text-primary"></i> 24小时告警趋势</h5>
+                        <span class="badge bg-light text-muted">近7天</span>
+                    </div>
+                    <div class="panel-body">
+                        <div id="alertTrendChart" style="width:100%; height:280px;"></div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-header">
+                        <h5><i class="bi bi-pie-chart-fill text-warning"></i> 告警类型分布</h5>
+                        <span class="badge bg-light text-muted">本月</span>
+                    </div>
+                    <div class="panel-body">
+                        <div id="alertTypeChart" style="width:100%; height:280px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 床位状态面板 -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h5><i class="bi bi-grid-3x3-gap-fill text-info"></i> 全域养老监护实时状态</h5>
+                    <div>
+                        <span class="badge bg-success bg-opacity-10 text-success me-2"><span class="dot-normal" style="display:inline-block;width:8px;height:8px;border-radius:50%;"></span> 正常</span>
+                        <span class="badge bg-warning bg-opacity-10 text-warning me-2"><span class="dot-warning" style="display:inline-block;width:8px;height:8px;border-radius:50%;"></span> 关注</span>
+                        <span class="badge bg-danger bg-opacity-10 text-danger"><span class="dot-danger" style="display:inline-block;width:8px;height:8px;border-radius:50%;"></span> 危险</span>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <div class="bed-grid" id="bedGrid"></div>
+                </div>
+            </div>
+
+            <!-- 网络状态面板 -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h5><i class="bi bi-hdd-network-fill text-success"></i> 算网协同实时状态 · 覆盖5社区12节点</h5>
+                </div>
+                <div class="panel-body">
+                    <div style="display:flex; gap:20px; flex-wrap:wrap;">
+                        <div style="flex:1; min-width:200px;">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                                <span class="small text-muted">P1核心链路利用率(拥塞)</span>
+                                <span class="small fw-bold text-danger" id="bwUtil">96.8%</span>
+                            </div>
+                            <div class="progress" style="height: 8px; border-radius: 4px;">
+                                <div class="progress-bar bg-danger" style="width:96.8%;" id="bwBar"></div>
+                            </div>
+                        </div>
+                        <div style="flex:1; min-width:200px;">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                                <span class="small text-muted">P99 端到端时延(OSPF)</span>
+                                <span class="small fw-bold text-warning" id="p99Rtt">245ms</span>
+                            </div>
+                            <div class="progress" style="height: 8px; border-radius: 4px;">
+                                <div class="progress-bar bg-warning" style="width:81%;" id="rttBar"></div>
+                            </div>
+                        </div>
+                        <div style="flex:1; min-width:200px;">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                                <span class="small text-muted">SRv6隧道时延(P2绕行)</span>
+                                <span class="small fw-bold text-success" id="srv6Latency">3.8ms</span>
+                            </div>
+                            <div class="progress" style="height: 8px; border-radius: 4px;">
+                                <div class="progress-bar bg-success" style="width:2%;" id="srv6Bar"></div>
+                            </div>
+                        </div>
+                        <div style="flex:1; min-width:200px;">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                                <span class="small text-muted">丢包率(OSPF/SRv6)</span>
+                                <span class="small fw-bold text-danger" id="lossRate">4.5% / 0.00%</span>
+                            </div>
+                            <div class="progress" style="height: 8px; border-radius: 4px;">
+                                <div class="progress-bar bg-success" style="width:100%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top:16px; padding:10px 14px; background:#f0fdf4; border-radius:8px; border:1px solid #bbf7d0;">
+                        <i class="bi bi-info-circle-fill text-success"></i>
+                        <span class="small ms-2">仅 <strong>L1生命危急事件</strong>（跌倒/心搏骤停/呼吸衰竭）自动触发SRv6显式路径。当前 <strong id="activeSrv6Count">2</strong> 条L1告警受保护，P99时延 <strong id="srv6P99">3.8ms</strong></span>
+                    </div>
+                        </div>
+                    </div>
+                    <div style="margin-top:16px; padding:10px 14px; background:#f0fdf4; border-radius:8px; border:1px solid #bbf7d0;">
+                        <i class="bi bi-info-circle-fill text-success"></i>
+                        <span class="small ms-2">当前有 <strong id="activeSrv6Count">1</strong> 条SRv6显式路径保护中，覆盖 <strong id="protectedAlerts">2</strong> 个L1级告警业务。</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧实时事件流 -->
+        <div class="side-panel" id="sidePanel">
+            <div class="panel-header">
+                <h5><i class="bi bi-activity text-primary"></i> 边缘AI实时分析流</h5>
+                <span class="badge bg-danger rounded-pill" style="animation: blink 1.5s infinite;">LIVE</span>
+            </div>
+            <div class="event-list" id="eventList"></div>
+            <div style="padding:12px 16px; border-top:1px solid #e9ecef; text-align:center;">
+                <button class="btn btn-outline-danger w-100 fw-bold btn-sm" onclick="simulateEmergency()">
+                    <i class="bi bi-person-fill-down"></i> 模拟突发事件（演示）
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 遮盖层 -->
+    <div class="overlay" id="overlay" onclick="closeAllModals()"></div>
+
+    <!-- 老人详情弹窗 -->
+    <div class="family-notify-toast" id="detailModal">
+        <div class="toast-head" id="detailHead">
+            <i class="bi bi-person-bounding-box"></i> 老人详情档案
+            <span style="margin-left:auto; cursor:pointer; font-size:1.3rem;" onclick="closeAllModals()">&times;</span>
+        </div>
+        <div class="toast-body" id="detailBody"></div>
+    </div>
+
+    <!-- 家属通知成功反馈 -->
+    <div class="family-notify-toast" id="notifyFamilyModal">
+        <div class="toast-head">
+            <i class="bi bi-telephone-fill"></i> 通知家属
+            <span style="margin-left:auto; cursor:pointer; font-size:1.3rem;" onclick="closeAllModals()">&times;</span>
+        </div>
+        <div class="toast-body" id="notifyBody"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ==================== 数据 ====================
+        const elderlyData = [
+            { id: 101, name: '陈爷爷', location: '翠苑养老院 A区 101室', age: 82, gender: '男', history: '高血压、糖尿病', status: 'normal', heartRate: 75, bed: '安睡中', msg: '体征平稳，进入深度睡眠',
+              family: { name: '陈建国', relation: '儿子', phone: '138****5678', addr: '本市西湖区文三路188号' } },
+            { id: 102, name: '李奶奶', location: '翠苑养老院 A区 102室', age: 76, gender: '女', history: '阿兹海默症初期', status: 'warning', heartRate: 80, bed: '离床', msg: '卫生间活动超过40分钟',
+              family: { name: '李明华', relation: '女儿', phone: '139****8901', addr: '本市拱墅区莫干山路56号' } },
+            { id: 103, name: '张爷爷', location: '翠苑养老院 B区 201室', age: 88, gender: '男', history: '冠心病、起搏器植入', status: 'normal', heartRate: 85, bed: '走动', msg: '室内正常活动',
+              family: { name: '张伟', relation: '儿子', phone: '137****2345', addr: '本市上城区解放路102号' } },
+            { id: 104, name: '赵奶奶', location: '阳光社区 3栋201户', age: 79, gender: '女', history: '骨质疏松、轻度跌倒史', status: 'normal', heartRate: 68, bed: '在床', msg: '生命体征平稳',
+              family: { name: '赵敏', relation: '女儿', phone: '136****6789', addr: '本市滨江区江南大道333号' } },
+            { id: 105, name: '王爷爷', location: '阳光社区 5栋102户', age: 85, gender: '男', history: '中风偏瘫康复期', status: 'danger', heartRate: 155, bed: '跌倒', msg: '【L1】检测到猛烈磕碰与心率异常！',
+              family: { name: '王磊', relation: '儿子', phone: '135****0123', addr: '本市余杭区文一西路77号' } },
+            { id: 106, name: '刘奶奶', location: '康桥居家 8号301', age: 81, gender: '女', history: '慢阻肺(COPD)', status: 'normal', heartRate: 72, bed: '在床', msg: '体征平稳',
+              family: { name: '刘芳', relation: '女儿', phone: '133****4567', addr: '本市临平区星光街22号' } },
+            { id: 107, name: '孙爷爷', location: '锦绣家园 2栋502', age: 74, gender: '男', history: '腰椎间盘突出', status: 'normal', heartRate: 78, bed: '在床', msg: '看电视，心率正常',
+              family: { name: '孙强', relation: '儿子', phone: '132****8901', addr: '本市萧山区市心北路88号' } },
+            { id: 108, name: '周奶奶', location: '翠苑养老院 B区 205室', age: 83, gender: '女', history: '重度心脏病、帕金森', status: 'danger', heartRate: 180, bed: '跌倒', msg: '【L1】卫生间滑倒，心率骤升！',
+              family: { name: '周明', relation: '儿子', phone: '131****2345', addr: '本市富阳区桂花西路15号' } },
+            { id: 109, name: '吴爷爷', location: '康桥居家 12号102', age: 77, gender: '男', history: '糖尿病、视力障碍', status: 'normal', heartRate: 70, bed: '在床', msg: '午休中',
+              family: { name: '吴丽', relation: '女儿', phone: '130****6789', addr: '本市临安区钱王街9号' } },
+            { id: 110, name: '郑奶奶', location: '阳光社区 7栋303', age: 80, gender: '女', history: '关节炎', status: 'normal', heartRate: 73, bed: '在床', msg: '听广播',
+              family: { name: '郑刚', relation: '儿子', phone: '158****0123', addr: '本市建德市新安东路41号' } },
+            { id: 111, name: '冯爷爷', location: '锦绣家园 1栋401', age: 86, gender: '男', history: '高血压', status: 'normal', heartRate: 76, bed: '在床', msg: '正常',
+              family: { name: '冯丽华', relation: '女儿', phone: '159****4567', addr: '本市桐庐县迎春南路63号' } },
+            { id: 112, name: '褚奶奶', location: '翠苑养老院 C区 308室', age: 75, gender: '女', history: '轻度认知障碍', status: 'warning', heartRate: 82, bed: '离床', msg: '走廊徘徊时间过长',
+              family: { name: '褚建国', relation: '儿子', phone: '157****8901', addr: '本市淳安县新安大街12号' } },
+        ];
+
+        // ==================== 床位渲染 ====================
+        function renderBeds() {
+            const grid = document.getElementById('bedGrid');
+            grid.innerHTML = elderlyData.map(p => {
+                let cls = p.status === 'danger' ? 'alert-danger' : (p.status === 'warning' ? 'alert-warning' : '');
+                let dotCls = p.status === 'danger' ? 'dot-danger' : (p.status === 'warning' ? 'dot-warning' : 'dot-normal');
+                let hrColor = p.status === 'danger' ? 'text-danger' : (p.status === 'warning' ? 'text-warning' : 'text-success');
+                return `
+                <div class="bed-card ${cls}" onclick="showDetail(${p.id})">
+                    <div class="bed-id">${p.location}</div>
+                    <div class="bed-name"><span class="bed-status-dot ${dotCls}"></span>${p.name} · ${p.age}岁</div>
+                    <div class="bed-stats">
+                        <span><i class="bi bi-heart-pulse-fill ${hrColor}"></i> ${p.heartRate} bpm</span>
+                        <span class="text-muted">${p.bed}</span>
+                    </div>
+                </div>`;
+            }).join('');
+
+            // 更新统计
+            document.getElementById('statNormal').textContent = elderlyData.filter(x => x.status === 'normal').length;
+            document.getElementById('statWarning').textContent = elderlyData.filter(x => x.status === 'warning').length;
+            document.getElementById('statDanger').textContent = elderlyData.filter(x => x.status === 'danger').length;
+        }
+
+        // ==================== 事件流 ====================
+        const events = [
+            { type:'danger', icon:'bi-exclamation-diamond-fill', iconBg:'#fde8e8', iconColor:'#e74c3c',
+              title:'L1 紧急告警 - 周奶奶跌倒', desc:'翠苑养老院 B区205室卫生间滑倒，心率180bpm，SRv6专线已建立。', time:'15:10:42' },
+            { type:'danger', icon:'bi-exclamation-diamond-fill', iconBg:'#fde8e8', iconColor:'#e74c3c',
+              title:'L1 紧急告警 - 王爷爷跌倒', desc:'阳光社区 5栋102户检测到猛烈下坠，AI置信度98.7%。', time:'14:32:18' },
+            { type:'warning', icon:'bi-exclamation-triangle-fill', iconBg:'#fef3e2', iconColor:'#f39c12',
+              title:'L2 异常关注 - 李奶奶离床超时', desc:'翠苑养老院 A区102室卫生间活动超40分钟，需护工查看。', time:'13:50:00' },
+            { type:'info', icon:'bi-shield-check', iconBg:'#e8f4fd', iconColor:'#4dc2f8',
+              title:'网络事件 - SRv6路径切换完成', desc:'控制器已避开P1拥塞节点，时延降至3.2ms。', time:'14:32:19' },
+            { type:'info', icon:'bi-cpu-fill', iconBg:'#e6f9f0', iconColor:'#2ecc71',
+              title:'边缘AI - 姿态检测正常', desc:'全域12位老人全部完成本轮姿态扫描。', time:'15:00:00' },
+        ];
+
+        function renderEvents() {
+            const list = document.getElementById('eventList');
+            list.innerHTML = events.map(e => `
+                <div class="event-item ${e.type}">
+                    <div class="event-icon" style="background:${e.iconBg}; color:${e.iconColor};">
+                        <i class="bi ${e.icon}"></i>
+                    </div>
+                    <div class="event-body">
+                        <div class="event-title">${e.title}</div>
+                        <div class="event-desc">${e.desc}</div>
+                        <div class="event-time"><i class="bi bi-clock"></i> ${e.time}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== 图表 ====================
+        function initAlertTrendChart() {
+            const chart = echarts.init(document.getElementById('alertTrendChart'));
+            const days = ['6/11','6/12','6/13','6/14','6/15','6/16','6/17'];
+            chart.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { bottom: 0, textStyle: { fontSize: 11 } },
+                grid: { top: 10, right: 20, bottom: 30, left: 40 },
+                xAxis: { type: 'category', data: days, axisLine: { lineStyle: { color: '#ddd' } } },
+                yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#eee' } } },
+                series: [
+                    { name: 'L1紧急', type: 'bar', stack: 'total', data: [1,0,2,1,0,2,2], itemStyle: { color: '#e74c3c', borderRadius: [4,4,0,0] }, barWidth: '50%' },
+                    { name: 'L2严重', type: 'bar', stack: 'total', data: [3,2,1,1,2,2,2], itemStyle: { color: '#f39c12' } },
+                    { name: 'L3一般', type: 'bar', stack: 'total', data: [2,1,3,2,1,1,1], itemStyle: { color: '#4dc2f8', borderRadius: [0,0,4,4] } },
+                ]
+            });
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        function initAlertTypeChart() {
+            const chart = echarts.init(document.getElementById('alertTypeChart'));
+            chart.setOption({
+                tooltip: { trigger: 'item', formatter: '{b}: {c} 次 ({d}%)' },
+                legend: { bottom: 0, textStyle: { fontSize: 11 } },
+                series: [{
+                    type: 'pie', radius: ['55%', '78%'], center: ['50%', '43%'],
+                    itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 3 },
+                    label: { show: false },
+                    emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold' } },
+                    data: [
+                        { value: 8, name: '跌倒检测', itemStyle: { color: '#e74c3c' } },
+                        { value: 5, name: '心率异常', itemStyle: { color: '#f39c12' } },
+                        { value: 3, name: '呼吸异常', itemStyle: { color: '#9b59b6' } },
+                        { value: 4, name: '离床超时', itemStyle: { color: '#4dc2f8' } },
+                        { value: 2, name: '视频异常', itemStyle: { color: '#95a5a6' } },
+                    ]
+                }]
+            });
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // ==================== 模拟突发事件 ====================
+        function simulateEmergency() {
+            const p = elderlyData.find(x => x.id === 108);
+            p.status = 'danger';
+            p.heartRate = 180;
+            p.bed = '重摔倒地';
+            p.msg = '【L1】卫生间滑倒，心率骤升！';
+            renderBeds();
+
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2,'0') + ':' +
+                           now.getMinutes().toString().padStart(2,'0') + ':' +
+                           now.getSeconds().toString().padStart(2,'0');
+            events.unshift({
+                type: 'danger', icon: 'bi-exclamation-diamond-fill', iconBg: '#fde8e8', iconColor: '#e74c3c',
+                title: 'L1 紧急告警 - 周奶奶跌倒（模拟）',
+                desc: p.location + '检测到剧烈下坠动作，心率180bpm，SRv6生命通道自动激活！',
+                time: timeStr
+            });
+            renderEvents();
+
+            document.getElementById('emergencyText').textContent =
+                '【' + p.location + '】周奶奶发生严重跌倒，心率飙升至' + p.heartRate + ' BPM！SRv6零阻塞通道已全面开启！';
+            document.getElementById('emergencyBanner').classList.add('show');
+
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
+        }
+
+        function dismissEmergency() {
+            document.getElementById('emergencyBanner').classList.remove('show');
+        }
+
+        function showDetail(id) {
+            const p = elderlyData.find(x => x.id === id);
+            if (!p) return;
+            const f = p.family;
+
+            const statusColor = p.status === 'danger' ? '#e74c3c' : (p.status === 'warning' ? '#f39c12' : '#2ecc71');
+            const statusText = p.status === 'danger' ? '⚠ 危险' : (p.status === 'warning' ? '⚠ 关注' : '✓ 正常');
+
+            document.getElementById('detailHead').innerHTML = `
+                <i class="bi bi-person-bounding-box"></i> ${p.name} 详情档案
+                <span style="margin-left:auto; cursor:pointer; font-size:1.3rem;" onclick="closeAllModals()">&times;</span>
+            `;
+
+            document.getElementById('detailBody').innerHTML = `
+                <div style="display:flex; gap:16px; margin-bottom:12px; flex-wrap:wrap;">
+                    <span class="badge fs-6" style="background:${statusColor}; color:white; padding:6px 14px;">${statusText}</span>
+                    <span class="badge bg-light text-dark fs-6">${p.location}</span>
+                </div>
+                <div class="info-row" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:0.9rem; margin-bottom:12px;">
+                    <div><strong>年龄/性别：</strong>${p.age}岁 / ${p.gender}</div>
+                    <div><strong>心率/状态：</strong><span class="text-danger fw-bold">${p.heartRate} bpm</span> · ${p.bed}</div>
+                    <div style="grid-column:1/-1;"><strong>既往病史：</strong><span class="text-danger">${p.history}</span></div>
+                    <div style="grid-column:1/-1;"><strong>当前状态：</strong>${p.msg}</div>
+                </div>
+                <hr>
+                <h6 class="fw-bold mb-2"><i class="bi bi-people-fill text-warning"></i> 紧急联系人</h6>
+                <div class="family-card">
+                    <div class="fam-avatar">${f.name.charAt(0)}</div>
+                    <div class="fam-info">
+                        <div class="fam-name">${f.name}</div>
+                        <div class="fam-relation">${f.relation}</div>
+                        <div class="fam-phone"><i class="bi bi-telephone"></i> ${f.phone}</div>
+                    </div>
+                </div>
+                <div style="font-size:0.8rem; color:#7f8c8d; margin-top:4px;"><i class="bi bi-geo-alt"></i> ${f.addr}</div>
+                <div class="d-flex gap-2 mt-3">
+                    <button class="btn btn-danger flex-fill fw-bold" onclick="notifyFamily(${p.id})">
+                        <i class="bi bi-telephone-fill"></i> 一键通知家属
+                    </button>
+                    <button class="btn btn-outline-primary flex-fill" onclick="quickCall120(${p.id})">
+                        <i class="bi bi-ambulance"></i> 呼叫120
+                    </button>
+                </div>
+                <button class="btn btn-outline-secondary w-100 mt-2" onclick="closeAllModals()">关闭</button>
+            `;
+
+            document.getElementById('detailModal').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+        }
+
+        function notifyFamily(id) {
+            const p = elderlyData.find(x => x.id === id);
+            if (!p) return;
+            const f = p.family;
+
+            document.getElementById('detailModal').classList.remove('show');
+
+            // 阶段1：发送中
+            document.getElementById('notifyBody').innerHTML = `
+                <div style="text-align:center; padding:10px 0;">
+                    <div style="font-size:3rem; animation: phoneVibrate 0.3s infinite;">📳</div>
+                    <p class="fw-bold mt-2 mb-1" style="font-size:1.1rem;">正在紧急通知家属…</p>
+                    <p class="text-muted small mb-3">系统将在 <strong style="color:#e74c3c;">3分钟</strong> 内完成全部通知渠道</p>
+                </div>
+                <div class="family-card" style="background:#fff5f5; border-color:#e74c3c;">
+                    <div class="fam-avatar" style="background:#e74c3c;">${f.name.charAt(0)}</div>
+                    <div class="fam-info">
+                        <div class="fam-name">${f.name} <span class="badge bg-danger ms-1">紧急联系人</span></div>
+                        <div class="fam-relation">${f.relation} · ${f.phone}</div>
+                        <div class="small text-muted"><i class="bi bi-geo-alt"></i> ${f.addr}</div>
+                    </div>
+                </div>
+                <div id="notifyProgress" style="margin-top:12px;">
+                    <div style="display:flex; align-items:center; gap:8px; padding:6px 0; color:#f39c12;">
+                        <span class="spinner-border spinner-border-sm"></span> 正在拨打家属电话...
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; padding:6px 0; color:#95a5a6;">
+                        <span class="spinner-grow spinner-grow-sm" style="animation-duration:1.5s;"></span> 准备发送短信告警...
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; padding:6px 0; color:#95a5a6;">
+                        <span class="spinner-grow spinner-grow-sm" style="animation-duration:2s;"></span> 准备推送APP紧急通知...
+                    </div>
+                </div>
+            `;
+            document.getElementById('notifyFamilyModal').classList.add('show');
+
+            // 阶段2：逐条显示成功（1.5秒后）
+            setTimeout(() => {
+                document.getElementById('notifyProgress').innerHTML = `
+                    <div style="display:flex; align-items:center; gap:8px; padding:6px 0; color:#27ae60; font-weight:600;">
+                        <i class="bi bi-check-circle-fill"></i> ✓ 已拨通 <strong>${f.name}</strong> 电话：${f.phone}
+                        <span class="badge bg-success ms-auto" style="animation: phoneVibrate 0.3s infinite;">📳 对方手机震动</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; padding:6px 0; color:#27ae60; font-weight:600;">
+                        <i class="bi bi-check-circle-fill"></i> ✓ 已发送短信告警至 ${f.phone}
+                        <small class="text-muted ms-auto">含老人位置与体征摘要</small>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; padding:6px 0; color:#27ae60; font-weight:600;">
+                        <i class="bi bi-check-circle-fill"></i> ✓ 已推送APP紧急通知
+                        <small class="text-muted ms-auto">含一键导航到老人位置</small>
+                    </div>
+                    <hr>
+                    <div style="background:#e6f9f0; border-radius:8px; padding:10px; text-align:center;">
+                        <i class="bi bi-alarm-fill text-danger"></i>
+                        <strong class="text-danger" style="font-size:1.2rem;">3分钟内完成全部通知</strong><br>
+                        <small class="text-muted">家属已收到电话+短信+APP三重提醒，预计15分钟内到达</small>
+                    </div>
+                `;
+            }, 1500);
+        }
+
+        function quickCall120(id) {
+            const p = elderlyData.find(x => x.id === id);
+            document.getElementById('detailModal').classList.remove('show');
+            document.getElementById('notifyBody').innerHTML = `
+                <p class="mb-3"><strong><i class="bi bi-ambulance text-danger"></i> 正在拨打120急救中心...</strong></p>
+                <div class="family-card">
+                    <div class="fam-avatar" style="background:#e74c3c;">急</div>
+                    <div class="fam-info">
+                        <div class="fam-name">120 急救中心</div>
+                        <div class="fam-relation">地址：${p.location}</div>
+                        <div class="fam-phone">患者：${p.name} · ${p.age}岁 · ${p.history}</div>
+                    </div>
+                </div>
+                <div class="notify-status success" id="notifyStatus120" style="display:block !important;">
+                    <i class="bi bi-check-circle-fill"></i> <strong>120已接通！</strong><br>
+                    <span class="small">急救车已派出，预计8分钟内抵达 <strong>${p.location}</strong></span>
+                </div>
+            `;
+            document.getElementById('notifyFamilyModal').classList.add('show');
+        }
+
+        function closeAllModals() {
+            document.getElementById('detailModal').classList.remove('show');
+            document.getElementById('notifyFamilyModal').classList.remove('show');
+            document.getElementById('overlay').classList.remove('show');
+        }
+
+        // ==================== 网络状态模拟更新 ====================
+        function updateNetworkStatus() {
+            const congested = Math.random() > 0.3;
+            const bwUtil = congested ? (92 + Math.random() * 7).toFixed(1) : (8 + Math.random() * 10).toFixed(1);
+            const rtt = congested ? (200 + Math.random() * 80).toFixed(0) : (3 + Math.random() * 2).toFixed(1);
+            const srv6Lat = (3.0 + Math.random() * 1.5).toFixed(1);
+            const lossOspf = congested ? (3 + Math.random() * 3).toFixed(1) : 0;
+
+            document.getElementById('bwUtil').textContent = bwUtil + '%';
+            document.getElementById('p99Rtt').textContent = rtt + 'ms';
+            document.getElementById('srv6Latency').textContent = srv6Lat + 'ms';
+            document.getElementById('lossRate').textContent = lossOspf + '% / 0.00%';
+            document.getElementById('bwBar').style.width = bwUtil + '%';
+            document.getElementById('rttBar').style.width = (parseFloat(rtt) / 300 * 100).toFixed(0) + '%';
+            document.getElementById('srv6Bar').style.width = (parseFloat(srv6Lat) / 300 * 100).toFixed(0) + '%';
+            document.getElementById('srv6P99').textContent = srv6Lat + 'ms';
+
+            const indicator = document.getElementById('netIndicator');
+            if (congested) {
+                indicator.className = 'network-indicator srv6-active';
+                indicator.innerHTML = '<i class="bi bi-shield-check"></i> SRv6 保护中 · P1拥塞';
+            } else {
+                indicator.className = 'network-indicator srv6-active';
+                indicator.innerHTML = '<i class="bi bi-shield-check"></i> SRv6 保护中 · 网络畅通';
+            }
+        }
+
+        // ==================== 初始化 ====================
+        window.onload = function() {
+            renderBeds();
+            renderEvents();
+            initAlertTrendChart();
+            initAlertTypeChart();
+            updateNetworkStatus();
+            setInterval(updateNetworkStatus, 5000);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>历史记录 - 智慧养老算网协同系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --bg: #f5f7fa; --card: #fff; --border: #e4e7ed;
+            --text: #2c3e50; --text2: #7f8c8d;
+            --primary: #3498db; --success: #2ecc71; --warning: #f39c12; --danger: #e74c3c;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', 'Noto Sans SC', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        .topbar {
+            background: white; padding: 12px 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .topbar .brand { font-size: 1.2rem; font-weight: 700; }
+        .topbar .brand i { color: #3498db; margin-right: 8px; }
+        .topbar .nav-links { display: flex; gap: 16px; }
+        .topbar .nav-links a {
+            text-decoration: none; color: #7f8c8d; font-weight: 500;
+            padding: 8px 14px; border-radius: 8px; transition: 0.3s;
+        }
+        .topbar .nav-links a:hover, .topbar .nav-links a.active { background: #e8f4fd; color: #3498db; }
+
+        .main-content { max-width: 1400px; margin: 0 auto; padding: 24px 30px; }
+
+        /* 图表行 */
+        .charts-row {
+            display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px;
+        }
+        .chart-panel {
+            background: white; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            border: 1px solid var(--border); padding: 20px;
+        }
+        .chart-panel h6 { font-weight: 700; margin-bottom: 12px; }
+
+        /* 筛选栏 */
+        .filter-bar {
+            background: white; border-radius: 14px; padding: 14px 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03); margin-bottom: 20px;
+            display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+            border: 1px solid var(--border);
+        }
+        .filter-bar .filter-group { display: flex; align-items: center; gap: 8px; }
+        .filter-bar label { font-size: 0.85rem; font-weight: 600; color: #7f8c8d; }
+
+        /* 表格 */
+        .table-container {
+            background: white; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            border: 1px solid var(--border); overflow: hidden;
+        }
+        .table-container table { margin: 0; }
+        .table-container thead { background: #f8fafc; }
+        .table-container th {
+            font-size: 0.8rem; font-weight: 700; color: #7f8c8d;
+            padding: 14px 16px; border-bottom: 2px solid #e4e7ed;
+        }
+        .table-container td {
+            padding: 12px 16px; font-size: 0.9rem; vertical-align: middle;
+        }
+        .table-container tbody tr { transition: 0.2s; cursor: pointer; }
+        .table-container tbody tr:hover { background: #f8fafc; }
+
+        .badge-status {
+            padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 600;
+        }
+        .badge-resolved { background: #e6f9f0; color: #27ae60; }
+        .badge-processing { background: #e8f4fd; color: #3498db; }
+
+        /* 分页 */
+        .pagination-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 14px 20px; border-top: 1px solid #e4e7ed;
+        }
+        .page-btn {
+            width: 36px; height: 36px; border-radius: 8px; border: 1px solid #ddd;
+            background: white; cursor: pointer; font-weight: 600; transition: 0.3s;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .page-btn:hover { background: #3498db; color: white; border-color: #3498db; }
+        .page-btn.active { background: #3498db; color: white; border-color: #3498db; }
+
+        /* 统计摘要 */
+        .summary-cards {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;
+        }
+        .summary-card {
+            background: white; border-radius: 12px; padding: 16px 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03); border: 1px solid var(--border);
+            display: flex; align-items: center; gap: 14px;
+        }
+        .summary-card .icon-wrap {
+            width: 48px; height: 48px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+        }
+        .summary-card .val { font-size: 1.5rem; font-weight: 800; }
+        .summary-card .lbl { font-size: 0.8rem; color: #7f8c8d; }
+
+        /* 响应式 */
+        @media (max-width: 992px) {
+            .charts-row { grid-template-columns: 1fr; }
+            .summary-cards { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div class="brand"><i class="bi bi-clock-history"></i> 历史记录与数据分析</div>
+        <div class="nav-links">
+            <a href="dashboard.html"><i class="bi bi-speedometer2"></i> 仪表板</a>
+            <a href="alarm.html"><i class="bi bi-bell-fill"></i> 告警中心</a>
+            <a href="history.html" class="active"><i class="bi bi-clock-history"></i> 历史记录</a>
+        </div>
+        <div>
+            <a href="../login.html" class="btn btn-outline-secondary btn-sm rounded-pill">退出</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <!-- 统计摘要 -->
+        <div class="summary-cards">
+            <div class="summary-card">
+                <div class="icon-wrap" style="background:#e8f4fd; color:#3498db;"><i class="bi bi-calendar-check"></i></div>
+                <div>
+                    <div class="val text-primary" id="totalThisMonth">47</div>
+                    <div class="lbl">本月告警总数</div>
+                </div>
+            </div>
+            <div class="summary-card">
+                <div class="icon-wrap" style="background:#e6f9f0; color:#2ecc71;"><i class="bi bi-shield-check"></i></div>
+                <div>
+                    <div class="val text-success" id="srv6Protected">12</div>
+                    <div class="lbl">SRv6保护次数 (L1告警)</div>
+                </div>
+            </div>
+            <div class="summary-card">
+                <div class="icon-wrap" style="background:#fef3e2; color:#f39c12;"><i class="bi bi-hourglass-split"></i></div>
+                <div>
+                    <div class="val text-warning" id="avgResponse">42.5s</div>
+                    <div class="lbl">平均响应时间</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表 -->
+        <div class="charts-row">
+            <div class="chart-panel">
+                <h6><i class="bi bi-graph-up text-primary"></i> 近30天告警与SRv6介入趋势</h6>
+                <div id="trendChart" style="width:100%; height:320px;"></div>
+            </div>
+            <div class="chart-panel">
+                <h6><i class="bi bi-pie-chart-fill text-warning"></i> 告警等级占比（本月）</h6>
+                <div id="levelPieChart" style="width:100%; height:320px;"></div>
+            </div>
+        </div>
+
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+            <div class="filter-group">
+                <label>日期范围：</label>
+                <input type="date" class="form-control form-control-sm" style="width:150px;" id="dateFrom" value="2026-06-01" onchange="applyHistoryFilters()">
+                <span class="text-muted">至</span>
+                <input type="date" class="form-control form-control-sm" style="width:150px;" id="dateTo" value="2026-06-17" onchange="applyHistoryFilters()">
+            </div>
+            <div class="filter-group">
+                <label>等级：</label>
+                <select class="form-select form-select-sm" style="width:120px;" id="filterLevel" onchange="applyHistoryFilters()">
+                    <option value="all">全部</option><option value="L1">L1 紧急</option>
+                    <option value="L2">L2 严重</option><option value="L3">L3 一般</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>类型：</label>
+                <select class="form-select form-select-sm" style="width:140px;" id="filterType" onchange="applyHistoryFilters()">
+                    <option value="all">全部</option>
+                    <option value="跌倒检测">跌倒检测</option>
+                    <option value="心率异常">心率异常</option>
+                    <option value="呼吸异常">呼吸异常</option>
+                    <option value="离床超时">离床超时</option>
+                    <option value="体征异常">体征异常</option>
+                    <option value="视频异常">视频异常</option>
+                </select>
+            </div>
+            <div class="filter-group ms-auto">
+                <button class="btn btn-outline-success btn-sm" onclick="exportCSV()"><i class="bi bi-filetype-csv"></i> 导出CSV</button>
+                <button class="btn btn-outline-primary btn-sm ms-2" onclick="window.print()"><i class="bi bi-printer"></i> 打印</button>
+            </div>
+        </div>
+
+        <!-- 历史记录表格 -->
+        <div class="table-container">
+            <div style="overflow-x:auto;">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>编号</th>
+                            <th>等级</th>
+                            <th>类型</th>
+                            <th>老人</th>
+                            <th>房间</th>
+                            <th>触发时间</th>
+                            <th>心率/血氧</th>
+                            <th>AI置信度</th>
+                            <th>网络策略</th>
+                            <th>送达时延</th>
+                            <th>状态</th>
+                            <th>处理人</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody"></tbody>
+                </table>
+            </div>
+            <div class="pagination-bar">
+                <span class="text-muted small" id="pageInfo">共 47 条记录</span>
+                <div id="pagination"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ==================== 历史数据（合并多天） ====================
+        const historyData = [
+            { id:'ALT-017', level:'L1', type:'心率异常+跌倒', elderly:'周奶奶', room:'翠苑养老院 B区205', heartRate:180, bloodOxygen:85, aiConf:'99.5%', network:'SRv6显式路径', latency:'2.8ms', status:'已完成', handler:'张护士', time:'2026-06-17 15:10:42', resolveTime:'2026-06-17 15:35:00' },
+            { id:'ALT-016', level:'L1', type:'跌倒检测', elderly:'王爷爷', room:'翠苑养老院 B区201', heartRate:155, bloodOxygen:89, aiConf:'98.7%', network:'SRv6显式路径', latency:'3.2ms', status:'已完成', handler:'张护士', time:'2026-06-17 14:32:18', resolveTime:'2026-06-17 15:05:00' },
+            { id:'ALT-015', level:'L2', type:'离床超时', elderly:'李奶奶', room:'翠苑养老院 A区102', heartRate:80, bloodOxygen:96, aiConf:'82.0%', network:'QoS EF队列', latency:'12.5ms', status:'已完成', handler:'赵护士', time:'2026-06-17 13:50:00', resolveTime:'2026-06-17 14:20:00' },
+            { id:'ALT-014', level:'L2', type:'体征异常', elderly:'张爷爷', room:'翠苑养老院 B区201', heartRate:110, bloodOxygen:92, aiConf:'91.0%', network:'QoS EF队列', latency:'15.1ms', status:'已完成', handler:'李护士', time:'2026-06-16 22:15:30', resolveTime:'2026-06-16 23:05:00' },
+            { id:'ALT-013', level:'L1', type:'跌倒检测', elderly:'赵奶奶', room:'阳光社区 3栋201户', heartRate:135, bloodOxygen:90, aiConf:'97.3%', network:'SRv6显式路径', latency:'4.1ms', status:'已完成', handler:'王护士长', time:'2026-06-16 08:45:12', resolveTime:'2026-06-16 09:20:00' },
+            { id:'ALT-012', level:'L3', type:'视频异常', elderly:'孙爷爷', room:'锦绣家园 2栋502', heartRate:72, bloodOxygen:98, aiConf:'65.0%', network:'带宽预留', latency:'25.0ms', status:'已完成', handler:'系统自动', time:'2026-06-15 19:30:00', resolveTime:'2026-06-15 20:00:00' },
+            { id:'ALT-011', level:'L2', type:'离床超时', elderly:'褚奶奶', room:'翠苑养老院 C区308', heartRate:82, bloodOxygen:95, aiConf:'78.5%', network:'QoS EF队列', latency:'14.2ms', status:'已完成', handler:'赵护士', time:'2026-06-15 16:20:00', resolveTime:'2026-06-15 16:45:00' },
+            { id:'ALT-010', level:'L1', type:'呼吸异常', elderly:'刘奶奶', room:'康桥居家 8号301', heartRate:98, bloodOxygen:78, aiConf:'96.1%', network:'SRv6显式路径', latency:'2.5ms', status:'已完成', handler:'张护士', time:'2026-06-14 03:22:45', resolveTime:'2026-06-14 04:10:00' },
+            { id:'ALT-009', level:'L3', type:'视频异常', elderly:'吴爷爷', room:'康桥居家 12号102', heartRate:70, bloodOxygen:97, aiConf:'60.2%', network:'带宽预留', latency:'22.0ms', status:'已完成', handler:'系统自动', time:'2026-06-14 10:15:00', resolveTime:'2026-06-14 10:30:00' },
+            { id:'ALT-008', level:'L2', type:'体征异常', elderly:'冯爷爷', room:'锦绣家园 1栋401', heartRate:105, bloodOxygen:93, aiConf:'88.3%', network:'QoS EF队列', latency:'16.8ms', status:'已完成', handler:'李护士', time:'2026-06-13 20:40:00', resolveTime:'2026-06-13 21:15:00' },
+            { id:'ALT-007', level:'L1', type:'跌倒检测', elderly:'陈爷爷', room:'翠苑养老院 A区101', heartRate:142, bloodOxygen:88, aiConf:'96.5%', network:'SRv6显式路径', latency:'3.5ms', status:'已完成', handler:'王护士长', time:'2026-06-13 07:30:00', resolveTime:'2026-06-13 08:00:00' },
+            { id:'ALT-006', level:'L3', type:'视频异常', elderly:'郑奶奶', room:'阳光社区 7栋303', heartRate:73, bloodOxygen:98, aiConf:'58.0%', network:'带宽预留', latency:'28.0ms', status:'已完成', handler:'系统自动', time:'2026-06-12 14:00:00', resolveTime:'2026-06-12 14:20:00' },
+            { id:'ALT-005', level:'L2', type:'离床超时', elderly:'李奶奶', room:'翠苑养老院 A区102', heartRate:78, bloodOxygen:95, aiConf:'80.1%', network:'QoS EF队列', latency:'13.5ms', status:'已完成', handler:'赵护士', time:'2026-06-12 11:30:00', resolveTime:'2026-06-12 11:50:00' },
+            { id:'ALT-004', level:'L1', type:'心率异常', elderly:'张爷爷', room:'翠苑养老院 B区201', heartRate:160, bloodOxygen:86, aiConf:'94.2%', network:'SRv6显式路径', latency:'3.0ms', status:'已完成', handler:'张护士', time:'2026-06-11 23:10:00', resolveTime:'2026-06-11 23:45:00' },
+            { id:'ALT-003', level:'L2', type:'体征异常', elderly:'王爷爷', room:'阳光社区 5栋102户', heartRate:108, bloodOxygen:91, aiConf:'87.5%', network:'QoS EF队列', latency:'17.0ms', status:'已完成', handler:'李护士', time:'2026-06-11 15:20:00', resolveTime:'2026-06-11 16:00:00' },
+        ];
+
+        let currentPage = 1;
+        const pageSize = 10;
+
+        // ==================== 表格渲染 ====================
+        function applyHistoryFilters() {
+            currentPage = 1;
+            renderTable();
+        }
+
+        function renderTable() {
+            const levelF = document.getElementById('filterLevel').value;
+            const typeF = document.getElementById('filterType').value;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+
+            let filtered = historyData.filter(h => {
+                if (levelF !== 'all' && h.level !== levelF) return false;
+                if (typeF !== 'all' && h.type !== typeF) return false;
+                if (dateFrom && h.time < dateFrom) return false;
+                if (dateTo) {
+                    const endDate = new Date(dateTo);
+                    endDate.setDate(endDate.getDate() + 1);
+                    if (h.time >= endDate.toISOString().substring(0,10)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('pageInfo').textContent = `共 ${filtered.length} 条记录`;
+
+            const totalPages = Math.ceil(filtered.length / pageSize) || 1;
+            const start = (currentPage - 1) * pageSize;
+            const pageData = filtered.slice(start, start + pageSize);
+
+            const tbody = document.getElementById('historyTableBody');
+            tbody.innerHTML = pageData.map(h => {
+                const lvlBadge = h.level === 'L1' ? 'bg-danger' : (h.level === 'L2' ? 'bg-warning text-dark' : 'bg-secondary');
+                const netBadge = h.network.includes('SRv6') ? 'success' : (h.network.includes('QoS') ? 'primary' : 'secondary');
+                return `
+                <tr onclick="showHistoryDetail('${h.id}')">
+                    <td><span class="badge bg-light text-dark">${h.id}</span></td>
+                    <td><span class="badge ${lvlBadge}">${h.level}</span></td>
+                    <td>${h.type}</td>
+                    <td class="fw-bold">${h.elderly}</td>
+                    <td>${h.room}</td>
+                    <td><small>${h.time}</small></td>
+                    <td><span class="text-danger fw-bold">${h.heartRate}</span> / <span class="text-primary">${h.bloodOxygen}%</span></td>
+                    <td>${h.aiConf}</td>
+                    <td><span class="badge bg-${netBadge} bg-opacity-10 text-${netBadge}">${h.network}</span></td>
+                    <td><span class="text-success fw-bold">${h.latency}</span></td>
+                    <td><span class="badge-status badge-resolved">已完成</span></td>
+                    <td>${h.handler}</td>
+                </tr>`;
+            }).join('');
+
+            // 分页
+            const pagDiv = document.getElementById('pagination');
+            let pagesHTML = '';
+            for (let i = 1; i <= totalPages; i++) {
+                pagesHTML += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+            }
+            pagDiv.innerHTML = pagesHTML;
+        }
+
+        function goPage(p) {
+            currentPage = p;
+            renderTable();
+        }
+
+        function showHistoryDetail(id) {
+            const h = historyData.find(x => x.id === id);
+            if (!h) return;
+            alert(`${h.id} - ${h.elderly} ${h.type}\n时间：${h.time}\n心率：${h.heartRate} bpm / 血氧：${h.bloodOxygen}%\n网络策略：${h.network}\n送达时延：${h.latency}\n处理人：${h.handler}\n完成时间：${h.resolveTime}`);
+        }
+
+        // ==================== 图表 ====================
+        function initTrendChart() {
+            const chart = echarts.init(document.getElementById('trendChart'));
+            const days = [];
+            const alertCounts = [];
+            const srv6Counts = [];
+            const now = new Date('2026-06-17');
+            for (let i = 29; i >= 0; i--) {
+                const d = new Date(now);
+                d.setDate(d.getDate() - i);
+                days.push((d.getMonth()+1) + '/' + d.getDate());
+                // 模拟数据
+                const total = Math.floor(Math.random() * 4) + (i < 5 ? 1 : 0);
+                alertCounts.push(total);
+                srv6Counts.push(total > 0 ? Math.floor(Math.random() * 2) : 0);
+            }
+
+            chart.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { bottom: 0, textStyle: { fontSize: 11 } },
+                grid: { top: 10, right: 20, bottom: 30, left: 40 },
+                xAxis: { type: 'category', data: days, axisLabel: { fontSize: 10, rotate: 45 }, boundaryGap: false },
+                yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#eee' } } },
+                series: [
+                    { name: '告警总数', type: 'bar', data: alertCounts, itemStyle: { color: '#95a5a6', borderRadius: [4,4,0,0] }, barWidth: '60%' },
+                    { name: 'SRv6介入次数', type: 'line', data: srv6Counts, smooth: true,
+                      itemStyle: { color: '#2ecc71' }, lineStyle: { width: 3 },
+                      areaStyle: { color: 'rgba(46,204,113,0.1)' }, symbol: 'circle', symbolSize: 6 }
+                ]
+            });
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        function initLevelPieChart() {
+            const chart = echarts.init(document.getElementById('levelPieChart'));
+            chart.setOption({
+                tooltip: { trigger: 'item', formatter: '{b}: {c} 次 ({d}%)' },
+                legend: { bottom: 0, textStyle: { fontSize: 11 } },
+                series: [{
+                    type: 'pie', radius: ['50%', '75%'], center: ['50%', '43%'],
+                    itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 3 },
+                    label: { show: false },
+                    emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold' } },
+                    data: [
+                        { value: 12, name: 'L1 紧急', itemStyle: { color: '#e74c3c' } },
+                        { value: 20, name: 'L2 严重', itemStyle: { color: '#f39c12' } },
+                        { value: 15, name: 'L3 一般', itemStyle: { color: '#95a5a6' } },
+                    ]
+                }]
+            });
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        // ==================== 导出CSV ====================
+        function exportCSV() {
+            const headers = ['编号','等级','类型','老人','房间','触发时间','心率','血氧','AI置信度','网络策略','送达时延','状态','处理人','完成时间'];
+            const rows = historyData.map(h => [
+                h.id, h.level, h.type, h.elderly, h.room, h.time,
+                h.heartRate, h.bloodOxygen+'%', h.aiConf, h.network, h.latency,
+                h.status, h.handler, h.resolveTime
+            ]);
+            let csv = '\uFEFF' + headers.join(',') + '\n';
+            rows.forEach(r => csv += r.map(v => '"' + v + '"').join(',') + '\n');
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '告警历史记录_' + new Date().toISOString().substring(0,10) + '.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ==================== 初始化 ====================
+        window.onload = function() {
+            renderTable();
+            initTrendChart();
+            initLevelPieChart();
+        };
+    </script>
+</body>
+</html>

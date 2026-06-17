@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SRv6 智慧养老算网协同系统 - 痛点解决演示</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f7f6;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        header {
+            background-color: #0056b3;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        /* 痛点展示区 */
+        .pain-points, .solution {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            color: #0056b3;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        .description {
+            font-size: 16px;
+            line-height: 1.6;
+            color: #555;
+            margin-bottom: 20px;
+        }
+
+        /* 动画核心容器 */
+        .animation-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background-color: #eef2f5;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* 节点样式 */
+        .node {
+            width: 100px;
+            height: 100px;
+            background-color: white;
+            border: 3px solid #0056b3;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            z-index: 10;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .node-label {
+            margin-top: 5px;
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+
+        /* 网络拓扑连接线 */
+        .link {
+            position: absolute;
+            background-color: #ccc;
+            height: 6px;
+            z-index: 1;
+            transform-origin: left center;
+        }
+
+        /* 主链路 (拥塞区) */
+        .link-main {
+            top: 250px;
+            left: 120px;
+            width: calc(100% - 240px);
+            background-color: #ff4d4f; /* 红色代表拥塞 */
+        }
+
+        /* 备用链路 (SRv6绕路区) */
+        .link-backup-1 {
+            top: 250px;
+            left: 100px;
+            width: 400px; /* 根据实际布局调整 */
+            background-color: #52c41a; /* 绿色代表通畅 */
+            transform: rotate(-30deg);
+        }
+        
+        .link-backup-2 {
+            top: 50px; /* 根据角度计算出的节点位置 */
+            right: 100px;
+            width: 400px;
+            background-color: #52c41a;
+            transform: rotate(30deg);
+            transform-origin: right center;
+        }
+
+        /* 动画元素 - 数据包 */
+        .packet {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            z-index: 20;
+            transition: all 0.5s linear;
+        }
+
+        .packet-video {
+            background-color: #8c8c8c;
+            opacity: 0.7;
+        }
+
+        .packet-alert {
+            background-color: #ff0000;
+            box-shadow: 0 0 10px #ff0000;
+            animation: pulse-red 1s infinite alternate;
+        }
+
+        /* 隐私保护盾 */
+        .privacy-shield {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            width: 40px;
+            height: 40px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%2352c41a"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 2.18l7 3.12v4.7c0 4.67-3.13 8.9-7 10-3.87-1.1-7-5.33-7-10V6.3l7-3.12zm-1 4.82v2H9v2h2v3h2v-3h2v-2h-2V8h-2z"/></svg>') no-repeat center center;
+            background-size: contain;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        /* 控制面板 */
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #0056b3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #004494;
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* 状态显示 */
+        .status-panel {
+            background: #fff;
+            padding: 15px;
+            border-radius: 5px;
+            border: 1px solid #eee;
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-around;
+        }
+        
+        .status-item {
+            text-align: center;
+        }
+
+        .status-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #0056b3;
+        }
+
+        @keyframes pulse-red {
+            0% { transform: scale(1); box-shadow: 0 0 5px #ff0000; }
+            100% { transform: scale(1.3); box-shadow: 0 0 15px #ff0000; }
+        }
+
+        /* 内部拥塞排队动画 */
+        .queue-container {
+            position: absolute;
+            top: 235px;
+            left: 30%;
+            width: 40%;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            z-index: 5;
+            background: rgba(255, 77, 79, 0.2);
+            border-radius: 15px;
+        }
+
+        .queue-packet {
+            width: 15px;
+            height: 15px;
+            background: #8c8c8c;
+            border-radius: 50%;
+            margin-right: 5px;
+            flex-shrink: 0;
+        }
+
+        .highlight-text {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .success-text {
+            color: #27ae60;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>基于 SRv6 的确定性智慧养老系统</h1>
+        <p>突破“尽力而为”局限，保障生命告警毫秒级必达</p>
+    </header>
+
+    <div class="container">
+        <!-- 场景描述 -->
+        <div class="pain-points">
+            <h2>痛点与挑战：传统网络的“无声危机”与“隐私裸奔”</h2>
+            <p class="description">
+                在传统养老院中，高清视频监控(灰色数据流)占据了大量网络带宽，导致核心链路经常处于<span class="highlight-text">拥塞状态(红色链路)</span>。
+                同时，为了识别老人是否跌倒，传统方案要求将视频全量上传云端，老人如同生活在“电子笼子”里，毫无<span class="highlight-text">隐私尊严</span>可言。<br><br>
+                更致命的是，当老人突发心梗或跌倒时，微弱但拯救生命的“告警流量(红色数据包)”会被海量的视频流堵在网络中，
+                发生<span class="highlight-text">“排队等待”甚至“丢包”</span>，导致错失黄金救援窗口。
+            </p>
+        </div>
+
+        <div class="solution">
+            <h2>创新破局：边缘AI隐私保护 + SRv6 确定性网络调度</h2>
+            <p class="description">
+                <span class="success-text">第一步 (边缘隐私保护)：</span> 本地AI网关接管视频分析，视频数据不出房间(隐私盾亮起)，仅在检测到紧急事件时，触发高优告警信令。<br>
+                <span class="success-text">第二步 (SRv6 智能调度)：</span> SDN大脑瞬间感知主链路拥塞，利用 SRv6 流量工程，为告警包(打上EF高优标记)强行规划出一条“绿色绕行备用路径”，实现零丢包、低时延的生命级救援。
+            </p>
+
+            <!-- 动画演示区 -->
+            <div class="animation-container" id="animationBox">
+                <!-- 节点：老人房间 (边缘AI网关) -->
+                <div class="node" id="node-edge" style="transform: translateY(0);">
+                    <div class="privacy-shield" id="privacyShield"></div>
+                    <div>🏠</div>
+                    <div class="node-label">边缘AI网关<br>(老人房间)</div>
+                </div>
+
+                <!-- 备用节点 (SRv6绕路点) -->
+                <div class="node" id="node-router" style="position: absolute; top: 20px; left: 50%; transform: translateX(-50%);">
+                    <div>🔀</div>
+                    <div class="node-label">SRv6路由节点<br>(备用空闲)</div>
+                </div>
+
+                <!-- 节点：云端/护工站 -->
+                <div class="node" id="node-cloud" style="transform: translateY(0);">
+                    <div>☁️</div>
+                    <div class="node-label">云端统筹<br>& 护工呼叫台</div>
+                </div>
+
+                <!-- 链路 -->
+                <div class="link link-main" id="linkMain"></div>
+                <div class="link link-backup-1" id="linkBackup1" style="display:none;"></div>
+                <div class="link link-backup-2" id="linkBackup2" style="display:none;"></div>
+
+                <!-- 拥塞排队效果 -->
+                <div class="queue-container" id="queueBox">
+                    <!-- Javascript 动态生成灰色视频包阻塞情况 -->
+                </div>
+            </div>
+
+            <!-- 控制按钮 -->
+            <div class="controls">
+                <button id="btnNormal">模拟日常监控 (链路拥塞)</button>
+                <button id="btnOldWay">传统方式跌倒告警 (被堵塞)</button>
+                <button id="btnNewWay">SRv6+边缘AI告警 (极速绕路)</button>
+                <button id="btnReset">重置场景</button>
+            </div>
+
+            <!-- 状态面板 -->
+            <div class="status-panel">
+                <div class="status-item">
+                    <div>当前网络状态</div>
+                    <div class="status-value" id="statusNet" style="color:#ff4d4f">高度拥塞</div>
+                </div>
+                <div class="status-item">
+                    <div>告警延迟 (RTT)</div>
+                    <div class="status-value" id="statusDelay">-- ms</div>
+                </div>
+                <div class="status-item">
+                    <div>隐私数据出房率</div>
+                    <div class="status-value" id="statusPrivacy" style="color:#ff4d4f">100% (全量上传)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const animBox = document.getElementById('animationBox');
+        const queueBox = document.getElementById('queueBox');
+        const shield = document.getElementById('privacyShield');
+        const linkBackup1 = document.getElementById('linkBackup1');
+        const linkBackup2 = document.getElementById('linkBackup2');
+        
+        const btnNormal = document.getElementById('btnNormal');
+        const btnOldWay = document.getElementById('btnOldWay');
+        const btnNewWay = document.getElementById('btnNewWay');
+        const btnReset = document.getElementById('btnReset');
+
+        const statusNet = document.getElementById('statusNet');
+        const statusDelay = document.getElementById('statusDelay');
+        const statusPrivacy = document.getElementById('statusPrivacy');
+
+        let isCongested = false;
+        let trafficInterval;
+
+        // 生成一段排队的灰色节点
+        function initQueue() {
+            queueBox.innerHTML = '';
+            for(let i=0; i<15; i++) {
+                let p = document.createElement('div');
+                p.className = 'queue-packet';
+                queueBox.appendChild(p);
+            }
+        }
+
+        // 模拟普通视频流 (灰色包)
+        function spawnVideoPacket() {
+            if(!isCongested) return;
+            const pkt = document.createElement('div');
+            pkt.className = 'packet packet-video';
+            pkt.style.left = '90px';
+            pkt.style.top = '240px';
+            animBox.appendChild(pkt);
+
+            // 动画移动到拥塞区
+            setTimeout(() => {
+                pkt.style.left = '30%';
+                setTimeout(() => {
+                    pkt.remove(); // 融入排队区
+                }, 500);
+            }, 50);
+        }
+
+        // 按钮事件：日常监控
+        btnNormal.onclick = () => {
+            isCongested = true;
+            initQueue();
+            shield.style.opacity = '0';
+            linkBackup1.style.display = 'none';
+            linkBackup2.style.display = 'none';
+            
+            statusNet.textContent = '主链路严重拥塞';
+            statusNet.style.color = '#ff4d4f';
+            statusPrivacy.textContent = '100% (云端AI分析)';
+            statusPrivacy.style.color = '#ff4d4f';
+            statusDelay.textContent = '视频排队迟缓';
+
+            if(trafficInterval) clearInterval(trafficInterval);
+            trafficInterval = setInterval(spawnVideoPacket, 300);
+
+            btnNormal.disabled = true;
+        };
+
+        // 按钮事件：传统方式告警被堵
+        btnOldWay.onclick = () => {
+            if(!isCongested) {
+                alert("请先模拟日常拥塞状态");
+                return;
+            }
+            
+            const pkt = document.createElement('div');
+            pkt.className = 'packet packet-alert';
+            pkt.style.left = '90px';
+            pkt.style.top = '240px';
+            animBox.appendChild(pkt);
+
+            statusDelay.textContent = '延迟飙升...';
+            statusDelay.style.color = '#ff4d4f';
+
+            // 移动到排队区被卡住
+            setTimeout(() => {
+                pkt.style.left = '28%';
+                pkt.style.transition = 'all 4s linear'; // 极其缓慢
+                setTimeout(() => {
+                    pkt.style.left = '70%'; // 慢慢挪出拥塞区
+                     setTimeout(() => {
+                        pkt.style.transition = 'all 0.5s linear';
+                        pkt.style.left = 'calc(100% - 110px)'; // 到达终点
+                        setTimeout(() => {
+                            pkt.remove();
+                            statusDelay.textContent = '> 2000 ms (或丢包)';
+                        }, 500);
+                     }, 4000);
+                }, 100);
+            }, 50);
+        };
+
+        // 按钮事件：SRv6 突围
+        btnNewWay.onclick = () => {
+             if(!isCongested) {
+                alert("请先模拟日常拥塞状态");
+                return;
+            }
+
+            // 开启隐私盾
+            shield.style.opacity = '1';
+            statusPrivacy.textContent = '0% (本地边缘计算)';
+            statusPrivacy.style.color = '#52c41a';
+
+            // 显示备用链路
+            linkBackup1.style.display = 'block';
+            linkBackup2.style.display = 'block';
+
+            // 动态计算备用节点位置并设置连线 (简化视觉，假设固定路径)
+            // 改变视觉连线样式暗示路由改变
+            const nodeEdge = document.getElementById('node-edge');
+            const nodeRouter = document.getElementById('node-router');
+            const nodeCloud = document.getElementById('node-cloud');
+
+            const pkt = document.createElement('div');
+            pkt.className = 'packet packet-alert';
+            
+            // 初始位置
+            pkt.style.left = '90px';
+            pkt.style.top = '240px';
+            animBox.appendChild(pkt);
+
+            // 动画序列：边缘 -> 上方备用路由节点 -> 终点
+            setTimeout(() => {
+                pkt.style.left = '50%';
+                pkt.style.top = '30px'; // 移向备用节点
+                statusDelay.textContent = 'SRv6 重新算路...';
+                statusDelay.style.color = '#faad14';
+
+                setTimeout(() => {
+                    pkt.style.left = 'calc(100% - 110px)';
+                    pkt.style.top = '240px'; // 冲向终点
+                    statusDelay.textContent = '< 10 ms (极速到达)';
+                    statusDelay.style.color = '#52c41a';
+                    
+                    setTimeout(() => {
+                        pkt.remove();
+                        // 触发一点视觉反馈
+                        nodeCloud.style.boxShadow = '0 0 20px #52c41a';
+                        setTimeout(() => nodeCloud.style.boxShadow = '0 4px 8px rgba(0,0,0,0.1)', 1000);
+                    }, 500);
+                }, 500); // 在备用节点停留很少时间
+            }, 50); // 从起点出发
+        };
+
+        // 重置
+        btnReset.onclick = () => {
+            isCongested = false;
+            if(trafficInterval) clearInterval(trafficInterval);
+            queueBox.innerHTML = '';
+            
+            document.querySelectorAll('.packet').forEach(p => p.remove());
+            
+            shield.style.opacity = '0';
+            linkBackup1.style.display = 'none';
+            linkBackup2.style.display = 'none';
+            
+            btnNormal.disabled = false;
+            
+            statusNet.textContent = '链路空闲';
+            statusNet.style.color = '#333';
+            statusDelay.textContent = '-- ms';
+            statusDelay.style.color = '#333';
+            statusPrivacy.textContent = '--';
+            statusPrivacy.style.color = '#333';
+        };
+
+    </script>
+</body>
+</html>

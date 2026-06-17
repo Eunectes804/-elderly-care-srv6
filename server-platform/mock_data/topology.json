@@ -1,0 +1,121 @@
+{
+  "description": "智慧养老多社区算网协同拓扑 - 覆盖5个社区、2个汇聚区、3个核心节点、SDN控制器及云端平台",
+  "generatedAt": "2026-06-17T15:30:00+08:00",
+  "nodes": [
+    {
+      "id": "edge-cuixin-a", "name": "翠苑A区边缘网关", "type": "edge-gateway",
+      "ip": "FD00:100:A::1", "location": "翠苑养老院 A区",
+      "coverage": "A区101-112室, 共12位老人", "deviceModel": "华为 AR651W",
+      "status": "online", "cpuUsage": 45.2, "memoryUsage": 62.8, "uptime": "45天3h",
+      "position": { "x": 80, "y": 150 }
+    },
+    {
+      "id": "edge-cuixin-bc", "name": "翠苑BC区边缘网关", "type": "edge-gateway",
+      "ip": "FD00:100:BC::1", "location": "翠苑养老院 B区/C区",
+      "coverage": "B区201-208室, C区301-310室, 共18位老人", "deviceModel": "华为 AR651W",
+      "status": "online", "cpuUsage": 38.7, "memoryUsage": 55.3, "uptime": "45天3h",
+      "position": { "x": 80, "y": 280 }
+    },
+    {
+      "id": "edge-yangguang", "name": "阳光社区边缘网关", "type": "edge-gateway",
+      "ip": "FD00:200:YG::1", "location": "阳光社区",
+      "coverage": "3栋201(赵奶奶), 5栋102(王爷爷), 7栋303(郑奶奶)", "deviceModel": "新华三 MSR3610",
+      "status": "online", "cpuUsage": 25.1, "memoryUsage": 38.4, "uptime": "30天12h",
+      "position": { "x": 80, "y": 410 }
+    },
+    {
+      "id": "edge-kangqiao", "name": "康桥居家边缘网关", "type": "edge-gateway",
+      "ip": "FD00:300:KQ::1", "location": "康桥居家养老",
+      "coverage": "8号301(刘奶奶), 12号102(吴爷爷)", "deviceModel": "华为 AR6121",
+      "status": "online", "cpuUsage": 18.3, "memoryUsage": 32.1, "uptime": "28天8h",
+      "position": { "x": 80, "y": 540 }
+    },
+    {
+      "id": "edge-jinxiu", "name": "锦绣家园边缘网关", "type": "edge-gateway",
+      "ip": "FD00:400:JX::1", "location": "锦绣家园社区",
+      "coverage": "1栋401(冯爷爷), 2栋502(孙爷爷)", "deviceModel": "华为 AR6121",
+      "status": "online", "cpuUsage": 20.5, "memoryUsage": 35.8, "uptime": "32天6h",
+      "position": { "x": 80, "y": 660 }
+    },
+    {
+      "id": "agg-west", "name": "西区汇聚路由器 PE-West", "type": "router",
+      "ip": "FD00:FF01::1", "location": "城西电信机房 3F",
+      "role": "SRv6 Headend · 覆盖翠苑+康桥", "deviceModel": "华为 NE8000 M8",
+      "status": "online", "cpuUsage": 56.2, "memoryUsage": 61.5, "uptime": "90天",
+      "position": { "x": 320, "y": 340 }
+    },
+    {
+      "id": "agg-east", "name": "东区汇聚路由器 PE-East", "type": "router",
+      "ip": "FD00:FF02::1", "location": "城东电信机房 5F",
+      "role": "SRv6 Headend · 覆盖阳光+锦绣", "deviceModel": "华为 NE8000 M8",
+      "status": "online", "cpuUsage": 42.8, "memoryUsage": 55.2, "uptime": "90天",
+      "position": { "x": 320, "y": 560 }
+    },
+    {
+      "id": "core-p1", "name": "P1核心路由器 (主链路)", "type": "router",
+      "ip": "FD00:C001::1", "location": "市中心核心机房 A区",
+      "role": "OSPF主干节点 · 当前严重拥塞", "deviceModel": "华为 NE8000 X8",
+      "status": "congested", "cpuUsage": 94.8, "memoryUsage": 88.5, "uptime": "180天",
+      "position": { "x": 580, "y": 180 }
+    },
+    {
+      "id": "core-p2", "name": "P2核心路由器 (备用链路)", "type": "router",
+      "ip": "FD00:C002::1", "location": "市中心核心机房 B区",
+      "role": "SRv6绕行节点 · 负载极低", "deviceModel": "华为 NE8000 X8",
+      "status": "online", "cpuUsage": 8.2, "memoryUsage": 22.5, "uptime": "180天",
+      "position": { "x": 580, "y": 480 }
+    },
+    {
+      "id": "core-p3", "name": "P3核心路由器 (负载均衡)", "type": "router",
+      "ip": "FD00:C003::1", "location": "市中心核心机房 C区",
+      "role": "常规流量分担节点 · 核心互联", "deviceModel": "华为 NE8000 M8",
+      "status": "online", "cpuUsage": 35.6, "memoryUsage": 48.2, "uptime": "120天",
+      "position": { "x": 580, "y": 340 }
+    },
+    {
+      "id": "sdn-controller", "name": "SDN智能控制器", "type": "controller",
+      "ip": "FD00:SDN1::1", "location": "NOC运维中心 2F",
+      "role": "全局算路引擎 · BGP-LS · NETCONF · 策略编排",
+      "deviceModel": "自研 SDN-Ctrl v3.2", "status": "online",
+      "cpuUsage": 32.5, "memoryUsage": 56.8, "uptime": "200天",
+      "position": { "x": 820, "y": 340 }
+    },
+    {
+      "id": "cloud-platform", "name": "业务云平台", "type": "server",
+      "ip": "FD00:CLD1::100", "location": "政务云数据中心 杭州节点",
+      "role": "告警管理 · 数据存储 · 家属通知 · API网关", "deviceModel": "鲲鹏920 4节点集群",
+      "status": "online", "cpuUsage": 42.3, "memoryUsage": 65.7, "uptime": "200天",
+      "position": { "x": 820, "y": 120 }
+    }
+  ],
+  "links": [
+    {"id":"L-001","source":"edge-cuixin-a","target":"agg-west","bandwidth":10000,"utilization":52.3,"latency":3.5,"jitter":0.3,"packetLoss":0.01,"status":"normal","type":"fiber","distance":8.5,"label":"翠苑A区→西区汇聚"},
+    {"id":"L-002","source":"edge-cuixin-bc","target":"agg-west","bandwidth":10000,"utilization":41.8,"latency":3.2,"jitter":0.2,"packetLoss":0.01,"status":"normal","type":"fiber","distance":8.2,"label":"翠苑BC区→西区汇聚"},
+    {"id":"L-003","source":"edge-kangqiao","target":"agg-west","bandwidth":1000,"utilization":28.5,"latency":5.8,"jitter":0.5,"packetLoss":0.02,"status":"normal","type":"fiber","distance":15.3,"label":"康桥居家→西区汇聚"},
+    {"id":"L-004","source":"edge-yangguang","target":"agg-east","bandwidth":1000,"utilization":35.2,"latency":4.2,"jitter":0.4,"packetLoss":0.01,"status":"normal","type":"fiber","distance":11.0,"label":"阳光社区→东区汇聚"},
+    {"id":"L-005","source":"edge-jinxiu","target":"agg-east","bandwidth":1000,"utilization":22.1,"latency":6.1,"jitter":0.6,"packetLoss":0.02,"status":"normal","type":"fiber","distance":18.5,"label":"锦绣家园→东区汇聚"},
+    {"id":"L-010","source":"agg-west","target":"core-p1","bandwidth":40000,"utilization":96.8,"latency":245.3,"jitter":28.5,"packetLoss":4.5,"status":"congested","type":"fiber","distance":25.0,"label":"⚠ OSPF主链路·严重拥塞·P99=245ms"},
+    {"id":"L-011","source":"agg-west","target":"core-p2","bandwidth":40000,"utilization":6.2,"latency":4.8,"jitter":0.3,"packetLoss":0.00,"status":"standby","type":"fiber","distance":28.0,"label":"SRv6备用通道·空闲·P99=4.8ms"},
+    {"id":"L-012","source":"agg-west","target":"core-p3","bandwidth":20000,"utilization":45.5,"latency":12.3,"jitter":2.1,"packetLoss":0.05,"status":"normal","type":"fiber","distance":22.0,"label":"常规分流链路"},
+    {"id":"L-020","source":"agg-east","target":"core-p1","bandwidth":40000,"utilization":94.5,"latency":230.1,"jitter":25.8,"packetLoss":4.2,"status":"congested","type":"fiber","distance":30.0,"label":"⚠ OSPF主链路·严重拥塞·P99=230ms"},
+    {"id":"L-021","source":"agg-east","target":"core-p2","bandwidth":40000,"utilization":5.8,"latency":5.2,"jitter":0.4,"packetLoss":0.00,"status":"standby","type":"fiber","distance":33.0,"label":"SRv6备用通道·空闲·P99=5.2ms"},
+    {"id":"L-022","source":"agg-east","target":"core-p3","bandwidth":20000,"utilization":38.2,"latency":15.1,"jitter":2.5,"packetLoss":0.03,"status":"normal","type":"fiber","distance":27.0,"label":"常规分流链路"},
+    {"id":"L-030","source":"core-p1","target":"core-p3","bandwidth":100000,"utilization":62.5,"latency":1.2,"jitter":0.1,"packetLoss":0.00,"status":"normal","type":"fiber","distance":0.5,"label":"核心互联P1↔P3"},
+    {"id":"L-031","source":"core-p2","target":"core-p3","bandwidth":100000,"utilization":8.5,"latency":1.3,"jitter":0.1,"packetLoss":0.00,"status":"normal","type":"fiber","distance":0.5,"label":"核心互联P2↔P3"},
+    {"id":"L-040","source":"core-p3","target":"sdn-controller","bandwidth":10000,"utilization":18.5,"latency":2.1,"jitter":0.2,"packetLoss":0.00,"status":"normal","type":"control","distance":3.0,"label":"南向NETCONF控制通道"},
+    {"id":"L-041","source":"sdn-controller","target":"cloud-platform","bandwidth":10000,"utilization":25.3,"latency":1.5,"jitter":0.1,"packetLoss":0.00,"status":"normal","type":"control","distance":1.0,"label":"北向REST API·业务联动"},
+    {"id":"L-042","source":"core-p3","target":"cloud-platform","bandwidth":10000,"utilization":32.8,"latency":2.5,"jitter":0.3,"packetLoss":0.01,"status":"normal","type":"fiber","distance":5.0,"label":"数据面上云通道"}
+  ],
+  "srv6Policy": {
+    "active": true,
+    "headend": "agg-west",
+    "color": 100,
+    "endpoint": "cloud-platform",
+    "segmentList": ["FD00:FF01::1", "FD00:C002::1", "FD00:C003::1", "FD00:CLD1::100"],
+    "description": "L1生命告警SRv6显式路径：西区汇聚→P2备用→P3核心→云平台，绕开P1拥塞节点",
+    "dscp": "EF(46)",
+    "p99Latency": 3.8,
+    "protectedAlerts": ["ALT-20260617-001", "ALT-20260617-003"],
+    "createdAt": "2026-06-17 14:32:18"
+  }
+}

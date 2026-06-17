@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SRv6 智慧养老算网协同系统 - 专业拓扑演示</title>
+    <style>
+        :root {
+            --bg: #0b132b;
+            --text-light: #e0e0e0;
+            --primary: #3a506b;
+            --accent: #5bc0be;
+            --success: #6fffe9;
+            --danger: #ff4d4d;
+            --warning: #ffb833;
+            --node-bg: #1c2541;
+            --router-bg: #283048;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg);
+            color: var(--text-light);
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+        }
+
+        header {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(180deg, rgba(28,37,65,1) 0%, rgba(11,19,43,0) 100%);
+            z-index: 10;
+            position: relative;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 26px;
+            color: var(--success);
+            letter-spacing: 2px;
+        }
+
+        #stage {
+            position: relative;
+            width: 100vw;
+            height: calc(100vh - 150px);
+        }
+
+        /* SVG 网络拓扑连线 */
+        #links {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .link-line {
+            stroke: #3a506b;
+            stroke-width: 4;
+            transition: all 0.5s ease;
+        }
+        .link-line.congested {
+            stroke: var(--danger);
+            stroke-dasharray: 10 5;
+            animation: dash 1s linear infinite;
+            filter: drop-shadow(0 0 5px red);
+            stroke-width: 8;
+        }
+        .link-line.srv6 {
+            stroke: var(--success);
+            stroke-dasharray: 15 5;
+            animation: dash-reverse 1s linear infinite;
+            filter: drop-shadow(0 0 8px var(--success));
+            stroke-width: 6;
+        }
+        .link-line.control {
+            stroke: #3498db;
+            stroke-dasharray: 5 5;
+            stroke-width: 3;
+            opacity: 0.6;
+        }
+        @keyframes dash { to { stroke-dashoffset: -30; } }
+        @keyframes dash-reverse { to { stroke-dashoffset: 30; } }
+
+        /* 节点通用样式 */
+        .node {
+            position: absolute;
+            background: var(--node-bg);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 10px;
+            text-align: center;
+            z-index: 5;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            transition: all 0.3s ease;
+            width: 130px;
+        }
+        
+        /* 核心骨干路由器特殊样式（专业圆形） */
+        .router-node {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: var(--router-bg);
+            border: 3px solid #5bc0be;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        .router-node .icon { font-size: 24px; margin: 0; }
+        .router-node .label { font-size: 12px; margin-top: 5px; color: #aaa; position: absolute; bottom: -25px; white-space: nowrap; }
+
+        .node .icon { font-size: 32px; }
+        .node .label { font-size: 14px; font-weight: bold; margin-top: 5px; }
+        .node .badge {
+            font-size: 12px;
+            margin-top: 6px;
+            padding: 2px 5px;
+            border-radius: 4px;
+            background: rgba(0,0,0,0.3);
+        }
+
+        .privacy-bad { color: var(--danger); border: 1px solid var(--danger); }
+        .privacy-good { color: var(--success); border: 1px solid var(--success); }
+
+        /* 节点状态动画 */
+        .emergency { border-color: var(--danger); box-shadow: 0 0 25px var(--danger); animation: pulse-danger 0.8s infinite alternate; }
+        .help { border-color: var(--warning); box-shadow: 0 0 25px var(--warning); animation: pulse-help 1s infinite alternate; }
+        .active-sdn { box-shadow: 0 0 30px #3498db; border-color: #3498db; }
+
+        @keyframes pulse-danger { to { transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 0 45px var(--danger); } }
+        @keyframes pulse-help { to { transform: translate(-50%, -50%) scale(1.05); box-shadow: 0 0 35px var(--warning); } }
+
+        /* 数据包及特效 */
+        .packet {
+            position: absolute;
+            border-radius: 50%;
+            z-index: 10;
+            transform-origin: center center;
+        }
+        .packet.video { background: #888; width: 12px; height: 12px; margin: -6px; opacity: 0.7; }
+        .packet.emergency { background: #ff4d4d; box-shadow: 0 0 15px #ff4d4d; width: 20px; height: 20px; margin: -10px; z-index: 20; }
+        .packet.sdn-cmd { background: #3498db; box-shadow: 0 0 10px #3498db; width: 14px; height: 14px; margin: -7px; z-index: 15; }
+        .packet.help { background: #ffb833; box-shadow: 0 0 10px #ffb833; width: 16px; height: 16px; margin: -8px; z-index: 18;}
+
+        /* 心率仪浮窗 (体现生命紧迫感) */
+        #heart-rate-monitor {
+            position: absolute;
+            left: 17%; top: 38%;
+            width: 120px; height: 40px;
+            background: rgba(0,0,0,0.8);
+            border: 1px solid var(--success);
+            border-radius: 5px;
+            z-index: 30;
+            display: none;
+            overflow: hidden;
+        }
+        #ecg-line { stroke: var(--success); stroke-width: 2; fill: none; transition: stroke 0.3s; }
+        #heart-rate-monitor.danger { border-color: var(--danger); }
+        #heart-rate-monitor.danger #ecg-line { stroke: var(--danger); stroke-width: 3;}
+        .flatline { stroke-dasharray: 1000; stroke-dashoffset: 0; animation: none !important;}
+
+        /* 字幕框 */
+        #narration {
+            position: absolute;
+            bottom: 10px;
+            left: 50%; transform: translateX(-50%);
+            width: 80%; text-align: center;
+            font-size: 22px; font-weight: bold; color: #fff;
+            background: rgba(11, 19, 43, 0.9);
+            padding: 15px 30px;
+            border-radius: 20px;
+            border: 1px solid var(--primary);
+            box-shadow: 0 0 25px rgba(91, 192, 190, 0.2);
+            z-index: 40;
+            transition: opacity 0.3s ease;
+        }
+
+        /* 控件 */
+        #controls { position: fixed; bottom: 20px; right: 20px; z-index: 50; display: flex; gap: 10px; }
+        button {
+            padding: 10px 20px; font-size: 16px; font-weight: bold;
+            cursor: pointer; background-color: var(--success);
+            color: var(--bg); border: none; border-radius: 6px;
+            transition: all 0.2s;
+        }
+        button:hover { background-color: #5bc0be; transform: translateY(-2px); }
+        button:disabled { background-color: #444; color: #888; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+    <header><h1>基于 SRv6 的确定性智慧养老算网协同系统</h1></header>
+
+    <div id="stage">
+        <!-- 网络拓扑连线 -->
+        <svg id="links">
+            <!-- 房间到边缘接入路由器 PE-A -->
+            <line id="l-r1-pea" class="link-line" x1="12%" y1="20%" x2="28%" y2="50%" />
+            <line id="l-r2-pea" class="link-line" x1="12%" y1="50%" x2="28%" y2="50%" />
+            <line id="l-r3-pea" class="link-line" x1="12%" y1="80%" x2="28%" y2="50%" />
+            
+            <!-- 骨干网 (Core Network) -->
+            <line id="l-pea-p1" class="link-line" x1="28%" y1="50%" x2="42%" y2="50%" />
+            <!-- OSPF 主路 (易拥塞) -->
+            <line id="l-p1-p2" class="link-line" x1="42%" y1="50%" x2="56%" y2="25%" />
+            <line id="l-p2-p4" class="link-line" x1="56%" y1="25%" x2="70%" y2="50%" />
+            <!-- SRv6 备用切片路 (绿色通道) -->
+            <line id="l-p1-p3" class="link-line" x1="42%" y1="50%" x2="56%" y2="75%" opacity="0.3"/>
+            <line id="l-p3-p4" class="link-line" x1="56%" y1="75%" x2="70%" y2="50%" opacity="0.3"/>
+            
+            <!-- 骨干出口到云端 -->
+            <line id="l-p4-peb" class="link-line" x1="70%" y1="50%" x2="84%" y2="50%" />
+            <line id="l-peb-nurse" class="link-line" x1="84%" y1="50%" x2="84%" y2="80%" />
+            <line id="l-peb-sdn" class="link-line control" x1="84%" y1="50%" x2="84%" y2="20%" />
+            
+            <!-- SDN 到 PE-A 的控制层逻辑连线 (虚线) -->
+            <path id="l-sdn-pea" class="link-line control" d="M 84% 20% Q 50% 5% 28% 50%" fill="none" opacity="0"/>
+        </svg>
+
+        <!-- 心率仪特效 (给 Room 2 用) -->
+        <div id="heart-rate-monitor">
+            <svg width="120" height="40" viewBox="0 0 120 40">
+                <path id="ecg-line" d="M0,20 L20,20 L25,10 L30,35 L40,5 L45,25 L50,20 L120,20" />
+            </svg>
+        </div>
+
+        <!-- 边缘节点 (住宅区) -->
+        <div id="r1" class="node" style="left: 12%; top: 20%;">
+            <div class="icon">👴</div><div class="label">101 房间</div>
+            <div class="badge privacy-bad" id="badge1">📷 云端全量监控</div>
+        </div>
+        <div id="r2" class="node" style="left: 12%; top: 50%;">
+            <div class="icon">👵</div><div class="label">102 房间</div>
+            <div class="badge privacy-bad" id="badge2">📷 云端全量监控</div>
+        </div>
+        <div id="r3" class="node" style="left: 12%; top: 80%;">
+            <div class="icon">👴</div><div class="label">103 房间</div>
+            <div class="badge privacy-bad" id="badge3">📷 云端全量监控</div>
+        </div>
+
+        <!-- 网络接入与骨干路由 (Edge & Core) -->
+        <div id="pea" class="node router-node" style="left: 28%; top: 50%;">
+            <div class="icon">🖧</div><div class="label">PE-A (接入网关)</div>
+        </div>
+        <div id="p1" class="node router-node" style="left: 42%; top: 50%;">
+            <div class="icon">🖧</div><div class="label">P1 核心节点</div>
+        </div>
+        <div id="p2" class="node router-node" style="left: 56%; top: 25%;">
+            <div class="icon">🖧</div><div class="label" style="color:var(--danger)">P2 (OSPF主路)</div>
+        </div>
+        <div id="p3" class="node router-node" style="left: 56%; top: 75%; opacity: 0.5;">
+            <div class="icon">🚀</div><div class="label" style="color:var(--success)">P3 (备用空闲切片)</div>
+        </div>
+        <div id="p4" class="node router-node" style="left: 70%; top: 50%;">
+            <div class="icon">🖧</div><div class="label">P4 核心节点</div>
+        </div>
+        <div id="peb" class="node router-node" style="left: 84%; top: 50%;">
+            <div class="icon">🖧</div><div class="label">PE-B (云端网关)</div>
+        </div>
+
+        <!-- 云端与护士站 (Cloud & Application) -->
+        <div id="sdn" class="node" style="left: 84%; top: 20%; border-color:#3498db;">
+            <div class="icon">🧠</div><div class="label">SDN 算网大脑</div>
+        </div>
+        <div id="nurse" class="node" style="left: 84%; top: 80%;">
+            <div class="icon">🏥</div><div class="label">护士急救大台</div>
+        </div>
+
+        <!-- 剧情字幕 -->
+        <div id="narration">点击"▶ 开始演示"，展示传统痛点与 SRv6 算网协同解决方案</div>
+    </div>
+
+    <div id="controls">
+        <button id="btnPlay">▶ 开始演示</button>
+        <button id="btnReset">⟲ 重置</button>
+    </div>
+
+    <script>
+        const stage = document.getElementById('stage');
+        const narration = document.getElementById('narration');
+        let bgTrafficIntervals = [];
+
+        function setNarration(text) {
+            narration.style.opacity = 0;
+            setTimeout(() => {
+                narration.innerHTML = text;
+                narration.style.opacity = 1;
+            }, 600);
+        }
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        // 通用沿节点路径发包动画
+        async function animatePath(pathSteps, type) {
+            const pkt = document.createElement('div');
+            pkt.className = `packet ${type}`;
+            stage.appendChild(pkt);
+            const s = stage.getBoundingClientRect();
+            
+            for(let i=0; i<pathSteps.length-1; i++) {
+                const fromNode = pathSteps[i].node;
+                const toNode = pathSteps[i+1].node;
+                const duration = pathSteps[i+1].dur || 500;
+                
+                const from = document.getElementById(fromNode).getBoundingClientRect();
+                const to = document.getElementById(toNode).getBoundingClientRect();
+                
+                // 计算中心点坐标
+                const startX = from.left + from.width/2 - s.left;
+                const startY = from.top + from.height/2 - s.top;
+                const endX = to.left + to.width/2 - s.left;
+                const endY = to.top + to.height/2 - s.top;
+                
+                if(i===0) pkt.style.transform = `translate(${startX}px, ${startY}px)`;
+
+                const anim = pkt.animate([
+                    { transform: `translate(${startX}px, ${startY}px)` },
+                    { transform: `translate(${endX}px, ${endY}px)` }
+                ], { duration: duration, fill: 'forwards', easing: 'linear' });
+                
+                await anim.finished;
+            }
+            pkt.remove();
+        }
+
+        // 常态背景视频流 (会造成主要链路拥塞)
+        function startBackgroundTraffic() {
+            const rooms = ['r1', 'r2', 'r3'];
+            rooms.forEach((r, idx) => {
+                const interval = setInterval(() => {
+                    // 全量上云路径: 房间 -> PE-A -> P1 -> P2 -> P4 -> PE-B -> SDN
+                    const path = [
+                        {node: r}, {node: 'pea', dur: 1000}, {node: 'p1', dur: 1000},
+                        {node: 'p2', dur: 1800}, // P1->P2 可能会变慢
+                        {node: 'p4', dur: 1800},
+                        {node: 'peb', dur: 1200}, {node: 'sdn', dur: 1200}
+                    ];
+                    // 如果进入拥塞剧情，使得耗时极长
+                    if(document.getElementById('l-p1-p2').classList.contains('congested')){
+                        path[3].dur = 5000; path[4].dur = 5000;
+                    }
+                    animatePath(path, 'video');
+                }, 1200 + idx * 400);
+                bgTrafficIntervals.push(interval);
+            });
+        }
+        function stopBackgroundTraffic() { bgTrafficIntervals.forEach(clearInterval); bgTrafficIntervals=[]; }
+
+        // ====== 核心剧情调度 ======
+        async function playStory() {
+            document.getElementById('btnPlay').disabled = true;
+            document.getElementById('btnReset').disabled = true;
+
+            // ---- Act 1: 痛点展示 - 隐私缺失 ----
+            setNarration("【痛点一：隐私裸奔】传统监控要求 24 小时全量视频上云进行 AI 判断。<br>老人仿佛生活在电子笼子里，时刻被监视，毫无尊严可言。");
+            document.querySelectorAll('.badge').forEach(b => {
+                b.className = 'badge privacy-bad';
+                b.innerHTML = '😟 无隐私(全量上云)';
+            });
+            startBackgroundTraffic();
+            await sleep(18000);
+
+            // ---- Act 2: 痛点展示 - 拥塞与延迟代价 ----
+            setNarration("【网络晚高峰】探视时间到，老人们频繁打视频电话或刷剧。<br>主干网 OSPF 链路 P1→P2 负荷打满，发生 <span style='color:var(--danger)'>严重网络拥堵排队！</span>");
+            document.getElementById('l-p1-p2').classList.add('congested');
+            document.getElementById('l-p2-p4').classList.add('congested');
+            await sleep(12000);
+
+            setNarration("【痛点二：致命延迟】此时，102房间老人不幸跌倒！<br>致命的红色告警包被发出，但它却被堵在了海量的娱乐数据中...");
+            document.getElementById('r2').classList.add('emergency');
+            
+            const hrm = document.getElementById('heart-rate-monitor');
+            hrm.style.display = 'block'; hrm.classList.add('danger');
+            
+            // 发送绝望的红色告警包
+            const badPath = [
+                {node:'r2'}, {node:'pea', dur:1500}, {node:'p1', dur:1500},
+                {node:'p2', dur:15000}, {node:'p4', dur:20000} // 极度缓冲
+            ];
+            animatePath(badPath, 'emergency');
+            await sleep(12000);
+            
+            // 心电图直线
+            document.getElementById('ecg-line').setAttribute('d', 'M0,20 L120,20');
+            setNarration("【抢救失败】告警长达几秒甚至在排队中被丢包！<br>护士台毫无察觉，<span style='color:var(--danger)'>白白错失黄金 60 秒的生命抢救期！</span>");
+            await sleep(12000);
+
+            // ---- Act 3: 算网协同破局 - 边缘AI隐私保护 ----
+            document.querySelectorAll('.packet').forEach(p=>p.remove());
+            stopBackgroundTraffic();
+            hrm.style.display = 'none';
+            document.getElementById('r2').classList.remove('emergency');
+            document.getElementById('ecg-line').setAttribute('d', 'M0,20 L20,20 L25,10 L30,35 L40,5 L45,25 L50,20 L120,20'); // 恢复心跳
+            
+            setNarration("【破局方案启用】现在，我们部署 SRv6 算网协同架构！<br><span style='color:var(--success)'> 算力下沉：</span>边缘网关接管监控，视频数据不出房门，只上传关键结果，重塑老人尊严！");
+            
+            document.querySelectorAll('.badge').forEach(b => {
+                b.className = 'badge privacy-good';
+                b.innerHTML = '🔒 边缘AI (隐私不出门)';
+            });
+            await sleep(14000);
+
+            // 再次发生跌倒
+            setNarration("【边缘触发网络调度】102房间再次发生跌倒！边缘 AI 瞬间内运算出局部异常，<br>并赋予报文最高优先级(EF)，同时向 SDN 云端控制器请求 <span style='color:#3498db'>算网路由保障！</span>");
+            document.getElementById('r2').classList.add('emergency');
+            hrm.style.display = 'block'; hrm.classList.remove('danger');
+            
+            // 边缘PE-A发信令给SDN
+            await animatePath([{node:'r2'}, {node:'pea', dur:1000}], 'sdn-cmd');
+            document.getElementById('l-sdn-pea').style.opacity = 0.8;
+            await animatePath([{node:'pea'}, {node:'sdn', dur:1200}], 'sdn-cmd');
+            document.getElementById('sdn').classList.add('active-sdn');
+            await sleep(8000);
+
+            // ---- Act 4: SRv6 绕路下发 ----
+            setNarration("【SRv6 定向引流】SDN算网大脑全局统筹，感知到拥塞后亚秒级向边缘网关 PE-A 下发 SRv6 显式路由：<br>为紧急告警专门规划出基于备用节点 P3 的<span style='color:var(--success)'>独立切片生命线！</span>");
+            
+            // SDN 回传路书给 PE-A
+            await animatePath([{node:'sdn'}, {node:'pea', dur:1000}], 'sdn-cmd');
+            
+            document.getElementById('p3').style.opacity = 1;
+            document.getElementById('l-p1-p3').style.opacity = 1;
+            document.getElementById('l-p3-p4').style.opacity = 1;
+            document.getElementById('l-p1-p3').classList.add('srv6');
+            document.getElementById('l-p3-p4').classList.add('srv6');
+            await sleep(12000);
+
+            // ---- Act 5: 毫秒级抵达护士站 ----
+            setNarration("【极限救命通道】红色告警包自动穿上 SRv6 报文头路书，完美绕开上方的拥堵红海区，<br>在独立的绿色通道中 <span style='color:var(--success)'>以确定性最低极时延（＜10ms）</span> 秒级通知到护士站！");
+            
+            const fastPath = [
+                {node:'r2'}, {node:'pea', dur:800}, {node:'p1', dur:800},
+                {node:'p3', dur:900}, {node:'p4', dur:900}, // 绕走绿色通道
+                {node:'peb', dur:800}, {node:'nurse', dur:800}
+            ];
+            
+            animatePath(fastPath, 'emergency').then(() => {
+                document.getElementById('nurse').classList.add('emergency');
+            });
+            await sleep(12000);
+
+            // ---- Act 6: 邻里互助联动 ----
+            setNarration("【云端群防联动】护士大屏秒级接到警报并派人的同时，系统自动通过 API 反向下发援助信令，<br>通知最近的 101 和 103 房间老人可先行前往查看互助，构建<span style='color:var(--warning)'>多级抢救闭环网络</span>。");
+            
+            animatePath([{node:'nurse'}, {node:'peb', dur:600}, {node:'p4', dur:600}, {node:'p3', dur:600}, {node:'p1', dur:600}, {node:'pea', dur:600}], 'help').then(()=>{
+                animatePath([{node:'pea'}, {node:'r1', dur:700}], 'help').then(()=>{
+                    document.getElementById('r1').classList.add('help');
+                    document.getElementById('badge1').innerHTML = '🚨 <span style="color:var(--warning)">收到102求助指令</span>';
+                });
+                animatePath([{node:'pea'}, {node:'r3', dur:700}], 'help').then(()=>{
+                    document.getElementById('r3').classList.add('help');
+                    document.getElementById('badge3').innerHTML = '🚨 <span style="color:var(--warning)">收到102求助指令</span>';
+                });
+            });
+
+            await sleep(16000);
+            setNarration("【演示完毕】科技向善，这便是我们团队的设计方案：通过 IPv6+ 算网协同技术，<br>在保护隐私的同时让危机告警零延迟，用心为『银发经济』保驾护航！");
+            document.getElementById('btnReset').disabled = false;
+        }
+
+        document.getElementById('btnPlay').onclick = playStory;
+
+        document.getElementById('btnReset').onclick = () => {
+            location.reload(); // 防止动画状态重叠，直接强刷最稳定
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NOC 运维调度中枢 - 智慧养老</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        body { background-color: #0b1016; color: #a1b0cb; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow-x: hidden;}
+        
+        /* 侧边科幻导航 */
+        .sidebar { height: 100vh; background: #131a22; padding-top: 20px; border-right: 1px solid #1f2d3d;}
+        .sidebar a { color: #8397b9; text-decoration: none; padding: 15px 25px; display: flex; align-items: center; gap: 12px; transition: 0.3s; border-left: 3px solid transparent; font-weight: 500;}
+        .sidebar a:hover, .sidebar a.active { background: #1a2530; color: #4dc2f8; border-left-color: #4dc2f8; }
+        
+        /* 顶部数值卡片 */
+        .kp-card { background: #131a22; border-radius: 12px; padding: 20px; border: 1px solid #202b38; display: flex; align-items: center; justify-content: space-between;}
+        .kp-val { font-size: 2rem; font-weight: 900; background: linear-gradient(90deg, #fff, #a1b0cb); -webkit-background-clip: text; -webkit-text-fill-color: transparent;}
+        .kp-red { background: linear-gradient(90deg, #ff4d4f, #ff7675); -webkit-background-clip: text; -webkit-text-fill-color: transparent;}
+        
+        /* 区域面板 */
+        .panel { background: #131a22; border-radius: 12px; border: 1px solid #202b38; padding: 20px; height: 100%; position: relative;}
+        .panel-heading { font-size: 1.1rem; font-weight: bold; color: #fff; display: flex; align-items: center; gap: 10px; margin-bottom: 15px; border-bottom: 1px solid #1f2d3d; padding-bottom: 10px;}
+        
+        /* 极客终端框 */
+        .cli-box { background: #010409; font-family: 'Courier New', Courier, monospace; color: #1abc9c; padding: 15px; border-radius: 8px; height: 260px; overflow-y: auto; font-size: 0.85rem; border: 1px solid #162432; line-height: 1.5;}
+        .cli-err { color: #ff4d4f; font-weight: bold;}
+        .cli-succ { color: #4dc2f8; }
+        .cli-warn { color: #f1c40f; }
+
+        /* 隐藏切页 */
+        .page-section { display: none; margin-top: 15px;}
+        .page-section.active { display: block; animation: fadeIn 0.5s;}
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px);} to { opacity: 1; transform: translateY(0); } }
+
+        /* 发光按钮 */
+        .btn-cyber-danger { background: rgba(255, 77, 79, 0.1); border: 1px solid #ff4d4f; color: #ff4d4f; box-shadow: 0 0 10px rgba(255, 77, 79, 0.2); transition: 0.3s;}
+        .btn-cyber-danger:hover { background: #ff4d4f; color: #fff; box-shadow: 0 0 20px rgba(255, 77, 79, 0.6);}
+        .btn-cyber-prim { background: rgba(77, 194, 248, 0.1); border: 1px solid #4dc2f8; color: #4dc2f8; box-shadow: 0 0 10px rgba(77, 194, 248, 0.2);}
+
+        /* 报文解剖块 */
+        .packet-struct { display: flex; text-align: center; border-radius: 8px; overflow: hidden; margin-top: 10px; border: 1px solid #314256;}
+        .pk-block { flex: 1; padding: 10px 5px; font-weight: bold; font-size: 0.8rem; color: #fff; transition: 0.5s; }
+        .pk-eth { background: #34495e; } .pk-ip { background: #2980b9; } .pk-srh { background: transparent; width: 0; padding: 0; flex: 0; overflow: hidden;}
+        .pk-data { background: #27ae60; }
+        .srv6-active .pk-srh { flex: 2; padding: 10px 5px; background: #8e44ad; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid p-0 d-flex">
+        <!-- 导航区 -->
+        <div class="sidebar" style="width: 250px; flex-shrink: 0;">
+            <div class="px-4 pb-3" style="border-bottom: 1px solid #1f2d3d;">
+                <h4 class="fw-bold text-white mb-0" style="letter-spacing: 1px;"><i class="bi bi-hdd-network-fill text-primary"></i> 算网云脑</h4>
+                <div class="small mt-1 text-success"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> SDN Core Online</div>
+            </div>
+            <div class="mt-4">
+                <a class="nav-item active" onclick="switchTab('tab-topo', this)">
+                    <i class="bi bi-diagram-3 fs-5"></i> 全网拓扑引擎
+                </a>
+                <a class="nav-item" onclick="switchTab('tab-srv6', this)">
+                    <i class="bi bi-lightning-charge fs-5"></i> 路由仿真切片
+                </a>
+                <a class="nav-item" onclick="switchTab('tab-report', this)">
+                    <i class="bi bi-file-earmark-bar-graph fs-5"></i> 综合营运数据报表
+                </a>
+            </div>
+            <div class="position-absolute bottom-0 w-100 p-3" style="width:250px;">
+                <a href="login.html" class="btn btn-outline-secondary w-100"><i class="bi bi-box-arrow-left"></i> 退出系统</a>
+            </div>
+        </div>
+
+        <!-- 工作区 -->
+        <div class="flex-grow-1 p-4" style="height: 100vh; overflow-y: auto;">
+            <!-- 头指标 -->
+            <div class="row g-3 mb-3">
+                <div class="col-md-3">
+                    <div class="kp-card">
+                        <div><div class="text-secondary small">入口骨干占用率 (OSPF)</div><div class="kp-val" id="bw-util">98%</div></div>
+                        <i class="bi bi-speedometer fs-1 text-secondary opacity-50"></i>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="kp-card border-danger">
+                        <div><div class="text-secondary small">拥塞队列 P99 RTT</div><div class="kp-val kp-red" id="rtt-val">245 ms</div></div>
+                        <i class="bi bi-activity fs-1 text-danger opacity-50"></i>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="kp-card">
+                        <div><div class="text-secondary small">排队丢包率</div><div class="kp-val" id="loss-val">4.5%</div></div>
+                        <i class="bi bi-basket-fill fs-1 text-warning opacity-50"></i>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="kp-card border-primary" style="background: rgba(77, 194, 248, 0.05);">
+                        <div><div class="text-primary small">L1生命告警 SRv6保护</div><div class="kp-val text-primary" id="srv6-count">0</div></div>
+                        <i class="bi bi-signpost-split-fill fs-1 text-primary opacity-50"></i>
+                    </div>
+                </div>                <!-- 回放控制条 -->
+                <div style="display:flex; align-items:center; gap:10px; padding:8px 16px; background:#131a22; border-radius:8px; border:1px solid #1f2d3d; margin-bottom:12px;">
+                    <i class="bi bi-clock-history text-info"></i>
+                    <span class="text-info small fw-bold" id="playbackTime">2026-06-17 00:00:00</span>
+                    <span class="text-secondary small ms-auto">回放速度</span>
+                    <button class="btn btn-sm btn-outline-secondary px-2 py-0" onclick="changeSpeed(-30)">◀◀</button>
+                    <span class="text-info small fw-bold" id="speedLabel">60x</span>
+                    <button class="btn btn-sm btn-outline-secondary px-2 py-0" onclick="changeSpeed(30)">▶▶</button>
+                    <button class="btn btn-sm btn-outline-warning px-2 py-0" id="pauseBtn" onclick="togglePause()">⏯</button>
+                </div>            </div>
+
+            <!-- Page1: 全网拓扑 -->
+            <div id="tab-topo" class="page-section active z-1">
+                <div class="row g-3 h-100">
+                    <div class="col-md-8">
+                        <div class="panel">
+                            <div class="panel-heading"><i class="bi bi-globe2 text-info"></i> 数字孪生网络拓扑 <span class="badge bg-secondary ms-auto fw-normal">SDN 遥测刷新频率 100ms</span></div>
+                            <div id="topoChart" style="width: 100%; height: 500px;"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 d-flex flex-column gap-3">
+                        <div class="panel flex-grow-1">
+                            <div class="panel-heading"><i class="bi bi-bar-chart-line-fill text-warning"></i> 五社区边缘链路时延实时回放 <span class="badge bg-info ms-2 small" id="playbackBadge">▶ 回放中</span></div>
+                            <div id="latencyChart" style="width: 100%; height: 180px;"></div>
+                        </div>
+                        <div class="panel flex-grow-1 p-0 overflow-hidden">
+                            <div class="panel-heading mx-3 mt-3 border-0"><i class="bi bi-terminal-fill text-success"></i> SDN 中央控制台日志</div>
+                            <div class="cli-box mx-3 mb-3" id="sdn-cli">
+                                root@sdn-core:~# net-monitor start<br>
+                                [OK] Southbound NETCONF API Ready.<br>
+                                [OK] BGP-LS Topology mapped.<br>
+                                正在拉取全局链路性能...<br>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page2: SRv6 对比仿真 -->
+            <div id="tab-srv6" class="page-section">
+                <div class="panel mb-3 p-4" style="background: linear-gradient(45deg, #131a22, #182635);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 class="fw-bold text-white mb-2"><i class="bi bi-cpu"></i> 生命告警SRv6确定性保障</h4>
+                            <p class="text-secondary mb-0">仅L1级生命危急事件（跌倒、心搏骤停、呼吸衰竭）触发SRv6显式路径绕行。<br>SDN控制器自动避开P1拥塞节点，经P2空闲链路直达云平台，端到端时延从250ms级降至5ms以内。</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-cyber-danger btn-lg px-4" id="btn-fire" onclick="fireSRv6(this)"><i class="bi bi-fire"></i> 注入边缘求救指令报文 (触发切片)</button>
+                            <button class="btn btn-outline-secondary" onclick="resetSRv6()"><i class="bi bi-arrow-counterclockwise"></i> 撤销控制</button>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 pt-3 border-top border-secondary position-relative">
+                        <h6 class="text-white mb-2">报文数据面封装透视：</h6>
+                        <div class="packet-struct" id="packet-view">
+                            <div class="pk-block pk-eth">Eth (MAC)</div>
+                            <div class="pk-block pk-ip">IPv6 Header<br><small>Src: Edge_Node, Dst: Cloud</small></div>
+                            <div class="pk-block pk-srh" id="srh-block"><b>SRH (IPv6路由扩展头)</b><br><small>Segment List: [无 - 等待事件触发]</small></div>
+                            <div class="pk-block pk-data">Payload<br><small>跌倒报警协议包 ( EF )</small></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading"><i class="bi bi-graph-down-arrow text-danger"></i> QoS/时延跌落轨迹 - 亚秒极速收敛展示</div>
+                    <div id="srv6LineChart" style="width: 100%; height: 350px;"></div>
+                </div>
+            </div>
+
+            <!-- Page3: 综合营运数据报表 -->
+            <div id="tab-report" class="page-section">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="text-white mb-0"><i class="bi bi-clipboard-data text-info"></i> 机构安全与算网运营月度报表</h4>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-success"><i class="bi bi-filetype-csv"></i> 导出 CSV/Excel</button>
+                        <button class="btn btn-primary"><i class="bi bi-cloud-upload"></i> 一键上报监管平台</button>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    <!-- 左图：跌倒时段分布 -->
+                    <div class="col-md-6">
+                        <div class="panel">
+                            <div class="panel-heading"><i class="bi bi-bar-chart"></i> 跌倒等异常事件高频时段分布势态</div>
+                            <div id="timeDistributionChart" style="width: 100%; height: 280px;"></div>
+                        </div>
+                    </div>
+                    <!-- 右图：网络拥塞与干预频次 -->
+                    <div class="col-md-6">
+                        <div class="panel">
+                            <div class="panel-heading"><i class="bi bi-pie-chart"></i> OSPF 拥塞频次与 SRv6 介入统计</div>
+                            <div id="congestionPieChart" style="width: 100%; height: 280px;"></div>
+                        </div>
+                    </div>
+                    <!-- 下图：应急告警耗时走势 -->
+                    <div class="col-md-12">
+                        <div class="panel">
+                            <div class="panel-heading"><i class="bi bi-bezier2"></i> 应急告警平均送达耗时 (算网调优前后对比)</div>
+                            <div id="deliveryTimeChart" style="width: 100%; height: 300px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 图表驱动脚本 -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ECharts 默认暗黑主题覆盖
+        const eTheme = { textStyle: { color: '#a1b0cb' }, title: { textStyle: { color: '#fff' } } };
+        const charts = {};
+        
+        function switchTab(id, el) {
+            document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+            el.classList.add('active');
+            document.querySelectorAll('.page-section').forEach(e => e.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            setTimeout(() => { Object.values(charts).forEach(c => c && c.resize()); }, 100);
+        }
+
+        // ---------- 拓扑图逻辑 ----------
+        function initTopo() {
+            charts.topo = echarts.init(document.getElementById('topoChart'));
+            charts.topo.setOption({
+                tooltip: { formatter: '{b}' },
+                animationDurationUpdate: 500,
+                series: [{
+                    type: 'graph', layout: 'none', zoom: 0.85,
+                    symbol: 'circle', symbolSize: 50, roam: true,
+                    label: {show: true, position: 'bottom', color: '#c8d6e5', fontSize: 11, fontWeight: 'bold'},
+                    edgeSymbol: ['circle', 'arrow'], edgeSymbolSize: [4, 10],
+                    edgeLabel: {show: true, fontSize: 9, color: '#8397b9'},
+                    data: [
+                        // === 边缘接入层 (5个社区) ===
+                        { id:'edge-cuixin-a',  name:'翠苑A区\n12位老人', x:60, y:150, itemStyle:{color:'#9b59b6', shadowBlur:8, shadowColor:'#9b59b6'}, symbolSize:45 },
+                        { id:'edge-cuixin-bc', name:'翠苑BC区\n18位老人', x:60, y:280, itemStyle:{color:'#9b59b6', shadowBlur:8, shadowColor:'#9b59b6'}, symbolSize:45 },
+                        { id:'edge-yangguang',  name:'阳光社区\n3位老人',  x:60, y:410, itemStyle:{color:'#e67e22', shadowBlur:8, shadowColor:'#e67e22'}, symbolSize:42 },
+                        { id:'edge-kangqiao',   name:'康桥居家\n2位老人',  x:60, y:540, itemStyle:{color:'#e67e22', shadowBlur:8, shadowColor:'#e67e22'}, symbolSize:42 },
+                        { id:'edge-jinxiu',     name:'锦绣家园\n2位老人',  x:60, y:660, itemStyle:{color:'#e67e22', shadowBlur:8, shadowColor:'#e67e22'}, symbolSize:42 },
+                        // === 汇聚层 ===
+                        { id:'agg-west', name:'西区汇聚\nPE-West\nSRv6 Headend', x:300, y:340, itemStyle:{color:'#3498db', shadowBlur:10, shadowColor:'#3498db'}, symbolSize:52 },
+                        { id:'agg-east', name:'东区汇聚\nPE-East\nSRv6 Headend', x:300, y:560, itemStyle:{color:'#3498db', shadowBlur:10, shadowColor:'#3498db'}, symbolSize:52 },
+                        // === 核心层 ===
+                        { id:'core-p1', name:'P1 核心(主)\n⚠ 严重拥塞', x:560, y:180, itemStyle:{color:'#e74c3c', shadowBlur:20, shadowColor:'#e74c3c'}, symbolSize:48 },
+                        { id:'core-p2', name:'P2 核心(备)\nSRv6绕行节点', x:560, y:480, itemStyle:{color:'#27ae60'}, symbolSize:48 },
+                        { id:'core-p3', name:'P3 核心\n负载均衡', x:560, y:340, itemStyle:{color:'#f1c40f'}, symbolSize:48 },
+                        // === 控制与云 ===
+                        { id:'sdn-controller', name:'SDN控制器\n全局算路引擎', x:800, y:340, itemStyle:{color:'#2c3e50', shadowBlur:15, shadowColor:'#fff'}, symbolSize:62 },
+                        { id:'cloud-platform', name:'业务云平台\n鲲鹏920集群', x:800, y:120, itemStyle:{color:'#1abc9c', shadowBlur:10, shadowColor:'#1abc9c'}, symbolSize:50 }
+                    ],
+                    links: [
+                        // 边缘→汇聚
+                        { source:'edge-cuixin-a', target:'agg-west',  lineStyle:{color:'#a1b0cb', width:2, curveness:0.1}, label:{formatter:'10GE·3.5ms', fontSize:8} },
+                        { source:'edge-cuixin-bc',target:'agg-west',  lineStyle:{color:'#a1b0cb', width:2, curveness:-0.1}, label:{formatter:'10GE·3.2ms', fontSize:8} },
+                        { source:'edge-kangqiao',  target:'agg-west',  lineStyle:{color:'#a1b0cb', width:1.5, curveness:0.15}, label:{formatter:'1GE·5.8ms', fontSize:8} },
+                        { source:'edge-yangguang',  target:'agg-east',  lineStyle:{color:'#a1b0cb', width:1.5, curveness:-0.1}, label:{formatter:'1GE·4.2ms', fontSize:8} },
+                        { source:'edge-jinxiu',     target:'agg-east',  lineStyle:{color:'#a1b0cb', width:1.5, curveness:0.1}, label:{formatter:'1GE·6.1ms', fontSize:8} },
+                        // 汇聚→核心 (拥塞链路)
+                        { source:'agg-west', target:'core-p1', lineStyle:{color:'#e74c3c', width:6, opacity:0.85}, label:{formatter:'⚠ 40GE·245ms·4.5%loss', color:'#ff4d4f', fontSize:9, fontWeight:'bold'} },
+                        { source:'agg-west', target:'core-p2', lineStyle:{color:'#27ae60', width:2, type:'dashed', opacity:0.5}, label:{formatter:'SRv6备·40GE·4.8ms', color:'#27ae60', fontSize:9} },
+                        { source:'agg-west', target:'core-p3', lineStyle:{color:'#f1c40f', width:2, opacity:0.7}, label:{formatter:'分流·20GE·12ms', fontSize:8} },
+                        { source:'agg-east', target:'core-p1', lineStyle:{color:'#e74c3c', width:6, opacity:0.85}, label:{formatter:'⚠ 40GE·230ms·4.2%loss', color:'#ff4d4f', fontSize:9, fontWeight:'bold'} },
+                        { source:'agg-east', target:'core-p2', lineStyle:{color:'#27ae60', width:2, type:'dashed', opacity:0.5}, label:{formatter:'SRv6备·40GE·5.2ms', color:'#27ae60', fontSize:9} },
+                        { source:'agg-east', target:'core-p3', lineStyle:{color:'#f1c40f', width:2, opacity:0.7}, label:{formatter:'分流·20GE·15ms', fontSize:8} },
+                        // 核心互联
+                        { source:'core-p1', target:'core-p3', lineStyle:{color:'#a1b0cb', width:1.5}, label:{formatter:'100GE·1.2ms', fontSize:8} },
+                        { source:'core-p2', target:'core-p3', lineStyle:{color:'#a1b0cb', width:1.5}, label:{formatter:'100GE·1.3ms', fontSize:8} },
+                        // 控制/上云
+                        { source:'core-p3', target:'sdn-controller', lineStyle:{color:'#3498db', width:1.5, type:'dashed'}, label:{formatter:'NETCONF·2.1ms', fontSize:8} },
+                        { source:'sdn-controller', target:'cloud-platform', lineStyle:{color:'#3498db', width:1.5, type:'dashed'}, label:{formatter:'REST API·1.5ms', fontSize:8} },
+                        { source:'core-p3', target:'cloud-platform', lineStyle:{color:'#a1b0cb', width:1.5}, label:{formatter:'数据面·2.5ms', fontSize:8} }
+                    ]
+                }]
+            });
+        }
+
+        // ---------- 时延柱图 ----------
+        function initLatency() {
+            charts.latency = echarts.init(document.getElementById('latencyChart'));
+            charts.latency.setOption({
+                grid: {top: 25, right: 10, bottom: 30, left: 45},
+                legend: {show: true, bottom: 0, textStyle:{color:'#8397b9',fontSize:9},
+                         data:['翠苑A区','翠苑BC区','康桥居家','阳光社区','锦绣家园']},
+                xAxis: {type:'category', show:false},
+                yAxis: {type:'value', name:'RTT(ms)', nameTextStyle:{color:'#8397b9',fontSize:10},
+                        splitLine:{lineStyle:{color:'#1f2d3d'}}, max:20, min:0, axisLabel:{color:'#8397b9'}},
+                series: [{ type:'bar', data:[3.5,3.2,5.8,4.2,6.1], animationDurationUpdate:200,
+                    itemStyle:{color: p => ['#9b59b6','#9b59b6','#e67e22','#e67e22','#e67e22'][p.dataIndex]} }]
+            });
+        }
+
+        // 移除旧的tickLatency，统一由updateMetrics驱动
+        let lastLogTime = 0;
+
+        // ==================== 历史数据回放引擎 ====================
+        let historySamples = [];
+        let historyEvents = [];
+        let sampleIndex = 0;
+        let playbackTimer = null;
+        let displayTime = null;
+        let isPlaying = true;
+        let playbackSpeed = 60; // 1秒=60秒数据
+
+        // 边缘链路名称映射
+        const edgeLinkNames = ['翠苑A区', '翠苑BC区', '康桥居家', '阳光社区', '锦绣家园'];
+        const edgeLinkIds = ['L-001','L-002','L-003','L-004','L-005'];
+
+        async function loadHistoryData() {
+            try {
+                const resp = await fetch('/api/mock/network-history');
+                const data = await resp.json();
+                // 解析紧凑格式: "time|edge5rtt|aggWest3rtt|aggEast3rtt|edge5loss"
+                historySamples = data.samples.map(s => {
+                    const parts = s.split('|');
+                    const time = parts[0];
+                    const edgeRtts = parts[1].split(',').map(Number);
+                    const westRtts = parts[2].split(',').map(Number);
+                    const eastRtts = parts[3].split(',').map(Number);
+                    const edgeLoss = parts[4].split(',').map(Number);
+                    return {
+                        time,
+                        edgeRtts,    // [翠苑A,翠苑BC,康桥,阳光,锦绣]
+                        westRtts,    // [→P1,→P2,→P3]
+                        eastRtts,    // [→P1,→P2,→P3]
+                        edgeLoss,
+                        congested: westRtts[0] > 200 || eastRtts[0] > 200
+                    };
+                });
+                historyEvents = data.events || [];
+                displayTime = new Date(data.startTime);
+                logCLI('<span class="cli-succ">SDN遥测历史数据加载完成: ' + historySamples.length + ' 个采样点, ' + (data.endTime||'') + '</span>');
+                logCLI('<span class="cli-succ">覆盖5个社区边缘网关 + 6条骨干链路 · 采样间隔5分钟</span>');
+                updateDisplay();
+                startPlayback();
+            } catch(e) {
+                logCLI('<span class="cli-err">遥测数据加载失败, 使用模拟数据运行</span>');
+                generateFallbackData();
+                startPlayback();
+            }
+        }
+
+        function generateFallbackData() {
+            const now = new Date('2026-06-17 00:00');
+            for(let i=0; i<200; i++) {
+                const hour = now.getHours();
+                const peak = (hour>=17 && hour<=21) ? 1.5 : (hour>=8 && hour<=16) ? 1.2 : 0.8;
+                const edgeRtts = [
+                    3.2 + Math.random()*0.8*peak,        // 翠苑A区
+                    3.0 + Math.random()*0.7*peak,        // 翠苑BC区
+                    5.5 + Math.random()*1.5*peak,        // 康桥居家(远)
+                    4.0 + Math.random()*1.0*peak,        // 阳光社区
+                    5.8 + Math.random()*1.8*peak,        // 锦绣家园(最远)
+                ];
+                const p1West = 200 + Math.random()*80*peak;
+                const p2West = 4.5 + Math.random()*1.0;
+                const p3West = 11 + Math.random()*4*peak;
+                const p1East = 190 + Math.random()*75*peak;
+                const p2East = 5.0 + Math.random()*1.2;
+                const p3East = 13 + Math.random()*5*peak;
+                const edgeLoss = edgeRtts.map(r => r > 6 ? (Math.random()*0.03).toFixed(2) : 0);
+
+                historySamples.push({
+                    time: now.toISOString().substring(0,16).replace('T',' '),
+                    edgeRtts, westRtts: [p1West,p2West,p3West], eastRtts: [p1East,p2East,p3East],
+                    edgeLoss, congested: p1West>200
+                });
+                now.setMinutes(now.getMinutes() + 5);
+            }
+            displayTime = new Date('2026-06-17 00:00');
+        }
+
+        function startPlayback() {
+            if(playbackTimer) clearInterval(playbackTimer);
+            playbackTimer = setInterval(() => {
+                if(!isPlaying) return;
+                if(sampleIndex >= historySamples.length) sampleIndex = 0;
+                const s = historySamples[sampleIndex];
+                displayTime = new Date(s.time);
+                updateMetrics(s);
+                sampleIndex++;
+                // 检查事件
+                const evt = historyEvents.find(e => {
+                    const et = new Date(e.time).getTime();
+                    const dt = displayTime.getTime();
+                    return Math.abs(et - dt) < 300000;
+                });
+                if(evt && Math.random()<0.3) logCLI(`<span class="cli-warn">[事件] ${evt.desc}</span>`);
+            }, 1000 / playbackSpeed * 5);
+        }
+
+        function updateDisplay() {
+            if(displayTime) {
+                document.getElementById('playbackTime').textContent = displayTime.toISOString().substring(0,19).replace('T',' ');
+            }
+            document.querySelectorAll('.cli-time').forEach(el => {
+                if(displayTime) el.textContent = displayTime.toISOString().substring(0,19).replace('T',' ');
+            });
+        }
+        setInterval(updateDisplay, 200);
+
+        function changeSpeed(delta) {
+            playbackSpeed = Math.max(10, Math.min(600, playbackSpeed + delta));
+            document.getElementById('speedLabel').textContent = playbackSpeed + 'x';
+            if(playbackTimer) { clearInterval(playbackTimer); startPlayback(); }
+        }
+
+        function togglePause() {
+            isPlaying = !isPlaying;
+            const btn = document.getElementById('pauseBtn');
+            const badge = document.getElementById('playbackBadge');
+            btn.textContent = isPlaying ? '⏯' : '▶';
+            badge.textContent = isPlaying ? '▶ 回放中' : '⏸ 暂停';
+            badge.className = isPlaying ? 'badge bg-info ms-2 small' : 'badge bg-warning ms-2 small';
+        }
+
+        function logCLI(text) {
+            let cli = document.getElementById('sdn-cli');
+            if (!cli) return;
+            cli.innerHTML += `<div>[<span class="cli-time"></span>] ${text}</div>`;
+            cli.scrollTop = cli.scrollHeight;
+            const lines = cli.querySelectorAll('div');
+            while(lines.length > 80) lines[0].remove();
+        }
+
+        function updateMetrics(s) {
+            const edgeRtts = s.edgeRtts;
+            const maxP1 = Math.max(s.westRtts[0], s.eastRtts[0]);
+            const srv6Rtt = Math.min(s.westRtts[1], s.eastRtts[1]);
+            const avgLoss = s.edgeLoss.reduce((a,b)=>a+b,0)/5;
+            const maxEdge = Math.max(...edgeRtts);
+            const srv6Active = maxP1 > 200;
+
+            // KPI卡片
+            document.getElementById('bw-util').innerText = maxP1 > 200 ? (maxP1/3).toFixed(1)+'%' : '12%';
+            document.getElementById('bw-util').className = maxP1 > 200 ? 'kp-val text-danger' : 'kp-val text-success';
+            document.getElementById('rtt-val').innerText = maxP1.toFixed(0) + ' ms';
+            document.getElementById('rtt-val').className = maxP1 > 200 ? 'kp-val kp-red' : 'kp-val text-success';
+            document.getElementById('loss-val').innerText = avgLoss.toFixed(2) + '%';
+            document.getElementById('srv6-count').innerText = srv6Active ? 1 : 0;
+
+            // 时延柱图 - 5社区独立着色
+            if(charts.latency) {
+                const colors = ['#9b59b6','#9b59b6','#e67e22','#e67e22','#e67e22'];
+                const newData = edgeRtts.map((r,i) => ({
+                    value: r.toFixed(1),
+                    itemStyle: {color: r>8?'#ff4d4f':colors[i]}
+                }));
+                charts.latency.setOption({ series:[{data:newData}], yAxis:{max: Math.max(maxEdge+5, 15), min:0} });
+            }
+
+            // SRv6折线图
+            if(charts.srvLine) {
+                timeTicks++;
+                srv6Data.push([timeTicks, maxP1 > 200 ? srv6Rtt : maxP1]);
+                if(srv6Data.length > 50) srv6Data.shift();
+                charts.srvLine.setOption({series:[{data:srv6Data, itemStyle:{color: maxP1>200?'#4dc2f8':'#f1c40f'}}]});
+            }
+
+            // 拓扑动态着色
+            if(charts.topo) {
+                let links = charts.topo.getOption().series[0].links;
+                if(links[5]) links[5].lineStyle = {color: maxP1>200?'#e74c3c':'#a1b0cb', width: maxP1>200?6:2, opacity:maxP1>200?0.85:0.5};
+                if(links[8]) links[8].lineStyle = {color: maxP1>200?'#e74c3c':'#a1b0cb', width: maxP1>200?6:2, opacity:maxP1>200?0.85:0.5};
+                charts.topo.setOption({series:[{links:links}]});
+            }
+
+            // CLI日志输出（每5个采样点输出一次，避免刷屏）
+            const now = Date.now();
+            if(now - lastLogTime > 2000) {
+                lastLogTime = now;
+                const ts = s.time;
+                if(maxP1 > 200) {
+                    logCLI(`<span class="cli-warn">[拥塞] P1核心RTT=${maxP1.toFixed(0)}ms | 翠苑A=${edgeRtts[0].toFixed(1)}ms 翠苑BC=${edgeRtts[1].toFixed(1)}ms 康桥=${edgeRtts[2].toFixed(1)}ms 阳光=${edgeRtts[3].toFixed(1)}ms 锦绣=${edgeRtts[4].toFixed(1)}ms</span>`);
+                } else {
+                    logCLI(`<span class="cli-succ">[正常] 全网畅通 P99=${maxP1.toFixed(0)}ms | 边缘均值=${(edgeRtts.reduce((a,b)=>a+b,0)/5).toFixed(1)}ms | 丢包=${avgLoss.toFixed(2)}%</span>`);
+                }
+                // 偶尔报告具体社区异常
+                edgeRtts.forEach((r,i) => {
+                    if(r > 8) logCLI(`<span class="cli-warn">⚠ ${edgeLinkNames[i]}边缘时延偏高: ${r.toFixed(1)}ms (光纤距离较远或高峰期)</span>`);
+                });
+            }
+        }
+
+        // ---------- SRv6折线图 ----------
+        let srv6Data = [], routeTimer, timeTicks = 0;
+        function initSrv6Line() {
+            charts.srvLine = echarts.init(document.getElementById('srv6LineChart'));
+            srv6Data = []; timeTicks=0;
+            for(let i=0; i<30; i++){ timeTicks++; srv6Data.push([timeTicks, 200+Math.random()*80]); }
+            charts.srvLine.setOption({
+                grid: {top:20, right:20, bottom:30, left:50},
+                tooltip: {trigger:'axis'},
+                xAxis: {type:'value', axisLabel:{color:'#8397b9'}, splitLine:{show:false}},
+                yAxis: {type:'value', axisLabel:{color:'#8397b9'}, splitLine:{lineStyle:{color:'#1f2d3d'}}, max:300, min:0},
+                series: [{
+                    type:'line', step:'start', data:srv6Data, itemStyle:{color:'#f1c40f'}, lineStyle:{width:3}, areaStyle:{opacity:0.1},
+                    markLine: { data:[ 
+                        {yAxis:10, name:'医疗SLA<10ms', lineStyle:{color:'#27ae60', type:'solid', width:2}, label:{formatter:'<10ms', color:'#27ae60'}},
+                        {yAxis:150, name:'拥塞阈值', lineStyle:{color:'#ff4d4f', type:'dashed'}}
+                    ]}
+                }]
+            });
+        }
+
+        function fireSRv6(btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-gear-wide-connected spin"></i> 策略推流中...';
+            
+            logCLI('<span class="cli-warn">[L1生命告警] 阳光社区5栋102户 王爷爷跌倒检测触发!</span>');
+            logCLI('<span class="cli-warn">边缘AI置信度99.5% · 心率155bpm · 血氧89% · 自动打标DSCP=EF(46)</span>');
+            
+            setTimeout(()=>{
+                logCLI('SDN控制器接收L1事件，启动Dijkstra带宽约束选路...');
+                logCLI('全网链路分析: P1核心96.8%拥塞(排除) | P2核心8.2%空闲(候选) | P3核心35.6%(中继)');
+                logCLI('<span class="cli-succ">算路完成! SRv6路径: PE-West → P2(备用) → P3(核心) → 云平台</span>');
+                logCLI('向Headend(agg-west)下发SRv6 Segment List: FD00:FF01::1 → FD00:C002::1 → FD00:C003::1 → FD00:CLD1::100');
+                
+                setTimeout(()=> {
+                    btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> SRv6 全维度接管';
+                    btn.classList.replace('btn-cyber-danger', 'btn-cyber-prim');
+                    
+                    document.getElementById('srv6-count').innerText = 1;
+                    document.getElementById('packet-view').classList.add('srv6-active');
+                    document.getElementById('srh-block').innerHTML = '<b>SRH (IPv6路由扩展头)</b><br><small>Segment List: [FD00:FF01::1, FD00:C002::1, FD00:C003::1, FD00:CLD1::100]</small>';
+
+                    let t = charts.topo;
+                    let links = t.getOption().series[0].links;
+                    
+                    // 拥塞链路变暗 (索引5=L-010 agg-west→core-p1, 索引8=L-020 agg-east→core-p1)
+                    if(links[5]) { links[5].lineStyle.opacity = 0.2; links[5].label.formatter = 'OSPF已废弃'; }
+                    if(links[8]) { links[8].lineStyle.opacity = 0.2; links[8].label.formatter = 'OSPF已废弃'; }
+                    // SRv6备用链路变亮变实 (索引6=L-011 agg-west→core-p2, 索引9=L-021 agg-east→core-p2)
+                    if(links[6]) { links[6].lineStyle = {color:'#4dc2f8', width:7, opacity:1, type:'solid'}; links[6].label = {formatter:'★ SRv6隧道·3.8ms', color:'#4dc2f8', fontSize:11, fontWeight:'bold'}; }
+                    if(links[9]) { links[9].lineStyle = {color:'#4dc2f8', width:7, opacity:1, type:'solid'}; }
+                    // 核心互联亮起
+                    if(links[12]) { links[12].lineStyle = {color:'#4dc2f8', width:4, opacity:1}; }
+                    // 上云通道亮起
+                    if(links[14]) { links[14].lineStyle = {color:'#4dc2f8', width:3, opacity:1}; }
+                    
+                    t.setOption({series:[{links: links}]});
+                    
+                    // 更新KPI
+                    document.getElementById('bw-util').innerText = '12%';
+                    document.getElementById('bw-util').className = 'kp-val text-success';
+                    document.getElementById('rtt-val').innerText = '3.8 ms';
+                    document.getElementById('rtt-val').className = 'kp-val text-success';
+                    document.getElementById('loss-val').innerText = '0.00%';
+                    
+                    logCLI('<span class="cli-succ">SRv6显式路径已激活! 端到端P99时延: 245ms→3.8ms, 丢包率: 4.5%→0.00%</span>');
+                    
+                    clearInterval(routeTimer);
+                    routeTimer = setInterval(() => {
+                        timeTicks++;
+                        srv6Data.push([timeTicks, 3 + Math.random()*2]);
+                        if(srv6Data.length>50) srv6Data.shift();
+                        charts.srvLine.setOption({series:[{data:srv6Data, itemStyle:{color:'#4dc2f8'}}]});
+                    }, 500);
+                }, 800);
+            }, 800);
+        }
+
+        function resetSRv6() {
+            let btn = document.getElementById('btn-fire');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-fire"></i> 注入边缘求救指令报文 (触发切片)';
+            btn.classList.replace('btn-cyber-prim', 'btn-cyber-danger');
+            
+            document.getElementById('srv6-count').innerText = 0;
+            document.getElementById('packet-view').classList.remove('srv6-active');
+            document.getElementById('srh-block').innerHTML = '<b>SRH (IPv6 路由扩展头)</b><br><small>Segment List: [无 - 等待事件触发]</small>';
+            
+            clearInterval(routeTimer);
+            initSrv6Line();
+            initTopo();
+            logCLI('已清除 SRv6 路由策略，网络回退至OSPF Best Effort。P1拥塞节点恢复为主路径。');
+        }
+
+        // ---------- 报表图表逻辑 ----------
+        function initReports() {
+            // 图1：风险时段柱状图
+            charts.timeDist = echarts.init(document.getElementById('timeDistributionChart'));
+            charts.timeDist.setOption({
+                tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}},
+                grid: {top: 20, right: 20, bottom: 20, left: 30},
+                xAxis: {type: 'category', data: ['00:00','04:00','08:00','12:00','16:00','20:00','23:59'], axisLabel:{color:'#8397b9'}, axisLine:{lineStyle:{color:'#1f2d3d'}}},
+                yAxis: {type: 'value', splitLine:{lineStyle:{color:'#1f2d3d', type:'dashed'}}, axisLabel:{color:'#8397b9'}},
+                series: [{
+                    data: [15, 23, 7, 3, 5, 12, 18], type: 'bar', barWidth: '40%',
+                    itemStyle: {color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{offset: 0, color: '#e74c3c'}, {offset: 1, color: 'rgba(231, 76, 60, 0.1)'}])}
+                }]
+            });
+
+            // 图2：介入频次环形图
+            charts.conPie = echarts.init(document.getElementById('congestionPieChart'));
+            charts.conPie.setOption({
+                tooltip: {trigger: 'item'},
+                legend: {bottom: '0%', textStyle: {color: '#8397b9'}},
+                series: [{
+                    type: 'pie', radius: ['45%', '70%'], avoidLabelOverlap: false,
+                    itemStyle: {borderRadius: 6, borderColor: '#131a22', borderWidth: 2},
+                    label: {show: false},
+                    data: [
+                        {value: 580, name: '常规 OSPF 路由运行(小时)', itemStyle:{color:'#27ae60'}},
+                        {value: 58, name: '算网 SRv6 紧急调度(次)', itemStyle:{color:'#4dc2f8'}},
+                        {value: 24, name: '严重拥塞告警(次)', itemStyle:{color:'#f1c40f'}}
+                    ]
+                }]
+            });
+
+            // 图3：历史优化对比走势
+            charts.dlvLine = echarts.init(document.getElementById('deliveryTimeChart'));
+            charts.dlvLine.setOption({
+                tooltip: {trigger: 'axis'},
+                grid: {top: 30, right: 30, bottom: 20, left: 40},
+                legend: {top: '0%', textStyle: {color: '#8397b9'}},
+                xAxis: {type: 'category', data: ['1日','5日','10日','15日','20日','25日','30日'], axisLabel:{color:'#8397b9'}, boundaryGap:false},
+                yAxis: {type: 'value', name: '传输延迟(ms)', nameTextStyle:{color:'#8397b9'}, splitLine:{lineStyle:{color:'#1f2d3d'}}, axisLabel:{color:'#8397b9'}},
+                series: [
+                    {name: '普通流量平均延迟', data: [85, 105, 230, 95, 180, 52, 70], type: 'line', smooth:true, symbol:'none', itemStyle: {color: '#f1c40f'}, lineStyle:{width:2, type:'dashed'}},
+                    {name: '危急事件(SRv6)触达延迟', data: [4.2, 3.8, 4.5, 5.1, 3.5, 4.1, 3.2], type: 'line', smooth:true, areaStyle: {opacity:0.2}, itemStyle: {color: '#4dc2f8'}, lineStyle:{width:3},
+                     markPoint: {data: [{type: 'max', name: '最高'}, {type:'min', name:'极速'}], itemStyle:{color:'#4dc2f8'}}}
+                ]
+            });
+        }
+
+        window.onload = () => {
+            initTopo(); initLatency(); initSrv6Line(); initReports();
+            logCLI('<span class="cli-succ">SDN云脑启动完成。NETCONF Southbound API Ready.</span>');
+            logCLI('BGP-LS拓扑采集: 12节点 16链路 已映射');
+            logCLI('正在加载遥测历史数据库...');
+            loadHistoryData();
+        };
+        window.onresize = () => Object.values(charts).forEach(c => c && c.resize());
+    </script>
+</body>
+</html>

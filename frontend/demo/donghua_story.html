@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SRv6 智慧养老算网协同系统演示</title>
+    <style>
+        :root {
+            --bg: #0b132b;
+            --text-light: #e0e0e0;
+            --primary: #3a506b;
+            --accent: #5bc0be;
+            --success: #6fffe9;
+            --danger: #ff4d4d;
+            --warning: #ffb833;
+            --node-bg: #1c2541;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg);
+            color: var(--text-light);
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            overflow: hidden; /* 防止录制时出现滚动条 */
+        }
+
+        /* 顶部标题栏 */
+        header {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(180deg, rgba(28,37,65,1) 0%, rgba(11,19,43,0) 100%);
+            position: relative;
+            z-index: 10;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 28px;
+            color: var(--success);
+            text-shadow: 0 0 10px rgba(111, 255, 233, 0.5);
+            letter-spacing: 2px;
+        }
+
+        /* 主舞台配置 */
+        #stage {
+            position: relative;
+            width: 100vw;
+            height: calc(100vh - 180px); 
+        }
+
+        /* 连接路线 SVG */
+        #links {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .link-line {
+            stroke: #3a506b;
+            stroke-width: 4;
+            transition: all 0.5s ease;
+        }
+        .link-line.congested {
+            stroke: var(--danger);
+            stroke-dasharray: 10 5;
+            animation: dash 1s linear infinite;
+            filter: drop-shadow(0 0 5px red);
+            stroke-width: 8;
+        }
+        .link-line.srv6 {
+            stroke: var(--success);
+            filter: drop-shadow(0 0 8px var(--success));
+            stroke-width: 6;
+        }
+        @keyframes dash {
+            to { stroke-dashoffset: -30; }
+        }
+
+        /* 节点通用样式 */
+        .node {
+            position: absolute;
+            background: var(--node-bg);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            z-index: 5;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            transition: all 0.3s ease;
+            width: 130px;
+        }
+        .node .icon {
+            font-size: 36px;
+            margin-bottom: 5px;
+        }
+        .node .label {
+            font-size: 15px;
+            font-weight: bold;
+        }
+        .node .badge {
+            font-size: 13px;
+            color: var(--accent);
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        /* 节点报警状态 */
+        .node.emergency {
+            border-color: var(--danger);
+            box-shadow: 0 0 25px var(--danger);
+            animation: pulse-danger 1s infinite alternate;
+        }
+        /* 节点互助状态 */
+        .node.help {
+            border-color: var(--warning);
+            box-shadow: 0 0 25px var(--warning);
+            animation: pulse-help 1s infinite alternate;
+        }
+        @keyframes pulse-danger {
+            to { transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 0 45px var(--danger); }
+        }
+        @keyframes pulse-help {
+            to { transform: translate(-50%, -50%) scale(1.05); box-shadow: 0 0 35px var(--warning); }
+        }
+
+        /* 数据包动画层 */
+        .packet {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            z-index: 10;
+            top: 0; left: 0; 
+            transform-origin: center center;
+            margin-left: -6px; margin-top: -6px;
+        }
+        /* 娱乐视频流等背景包 */
+        .packet.video { background: #5bc0be; box-shadow: 0 0 8px #5bc0be; width:16px; height:16px; opacity: 0.8; }
+        /* 关键救生包 */
+        .packet.emergency { background: #ff4d4d; box-shadow: 0 0 15px #ff4d4d; width:22px; height:22px; z-index: 15; }
+        /* 互助群发包 */
+        .packet.help { background: #ffb833; box-shadow: 0 0 10px #ffb833; width:18px; height:18px; z-index: 12;}
+
+        /* 文字拥塞提示 */
+        #queue-label {
+            position: absolute;
+            color: var(--danger);
+            font-weight: bold;
+            font-size: 15px;
+            z-index: 2;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        /* 核心字幕框：配合讲解故事 */
+        #narration {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 85%;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #fff;
+            background: rgba(11, 19, 43, 0.85);
+            padding: 20px 30px;
+            border-radius: 30px;
+            border: 1px solid var(--primary);
+            box-shadow: 0 0 25px rgba(91, 192, 190, 0.25);
+            z-index: 20;
+            min-height: 35px;
+            transition: opacity 0.3s ease;
+        }
+
+        /* 开始按钮区域 */
+        #controls {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 30;
+            display: flex;
+            gap: 15px;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            background-color: var(--success);
+            color: var(--bg);
+            border: none;
+            border-radius: 8px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+        button:hover { background-color: #5bc0be; transform: translateY(-3px); }
+        button:disabled { background-color: #555; color: #888; cursor: not-allowed; transform: none; box-shadow: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>基于 SRv6 的确定性智慧养老算网协同系统</h1>
+    </header>
+
+    <div id="stage">
+        <!-- SVG 网络拓扑连线 -->
+        <svg id="links">
+            <!-- 房间到汇聚点 -->
+            <line id="link-r1-a" class="link-line" x1="12%" y1="18%" x2="35%" y2="50%" />
+            <line id="link-r2-a" class="link-line" x1="12%" y1="50%" x2="35%" y2="50%" />
+            <line id="link-r3-a" class="link-line" x1="12%" y1="82%" x2="35%" y2="50%" />
+            
+            <!-- 核心网络链路 -->
+            <line id="link-a-b" class="link-line" x1="35%" y1="50%" x2="65%" y2="70%" /> <!-- 常规链路 -->
+            <line id="link-a-c" class="link-line" x1="35%" y1="50%" x2="65%" y2="25%" /> <!-- SRv6 备用切片 -->
+            
+            <!-- 到护士站 -->
+            <line id="link-b-n" class="link-line" x1="65%" y1="70%" x2="88%" y2="50%" />
+            <line id="link-c-n" class="link-line" x1="65%" y1="25%" x2="88%" y2="50%" />
+        </svg>
+
+        <div id="queue-label" style="left: 45%; top: 65%;">⚠️ 大流量严重排队中</div>
+
+        <!-- 场景节点元素 -->
+        <!-- 左侧：老人家中房间 (边缘侧) -->
+        <div id="r1" class="node" style="left: 12%; top: 18%;">
+            <div class="icon">👴</div>
+            <div class="label">101 房间</div>
+            <div class="badge">🔒 边缘AI监控<br>隐私不上传</div>
+        </div>
+        <div id="r2" class="node" style="left: 12%; top: 50%;">
+            <div class="icon">👵</div>
+            <div class="label">102 房间</div>
+            <div class="badge">🔒 边缘AI监控<br>隐私不上传</div>
+        </div>
+        <div id="r3" class="node" style="left: 12%; top: 82%;">
+            <div class="icon">👴</div>
+            <div class="label">103 房间</div>
+            <div class="badge">🔒 边缘AI监控<br>隐私不上传</div>
+        </div>
+
+        <!-- 中间：网络侧路由器 -->
+        <div id="ra" class="node" style="left: 35%; top: 50%;">
+            <div class="icon">🖧</div>
+            <div class="label">园区汇聚路由器</div>
+        </div>
+        <div id="rb" class="node" style="left: 65%; top: 70%;">
+            <div class="icon">🖧</div>
+            <div class="label">传统网络链路<br>(日常尽力而为)</div>
+        </div>
+        <div id="rc" class="node" style="left: 65%; top: 25%;">
+            <div class="icon">🚀</div>
+            <div class="label">SRv6 智控切片<br>(空闲绿色通道)</div>
+        </div>
+
+        <!-- 右侧：云端统筹与护士站 -->
+        <div id="nurse" class="node" style="left: 88%; top: 50%;">
+            <div class="icon">🏥</div>
+            <div class="label">云端统筹控制<br>& 护士急救大台</div>
+        </div>
+
+        <!-- 剧本字幕器 -->
+        <div id="narration">点击"播放演示"开始动画展示。</div>
+    </div>
+
+    <div id="controls">
+        <button id="btnPlay">▶ 播放演示 (适合录屏)</button>
+        <button id="btnReset">⟲ 重置场景</button>
+    </div>
+
+    <script>
+        const stage = document.getElementById('stage');
+        const narration = document.getElementById('narration');
+        const btnPlay = document.getElementById('btnPlay');
+        const btnReset = document.getElementById('btnReset');
+        let bgTrafficIntervals = [];
+
+        // 更新大字报/字幕剧情
+        function setNarration(text) {
+            narration.style.opacity = 0;
+            setTimeout(() => {
+                narration.innerHTML = text;
+                narration.style.opacity = 1;
+            }, 300);
+        }
+
+        // 核心包装：使用 WAAPI 实现沿坐标系移动连贯的动画
+        function animatePacket(fromId, toId, type, duration, delay = 0) {
+            const from = document.getElementById(fromId).getBoundingClientRect();
+            const to = document.getElementById(toId).getBoundingClientRect();
+            const s = stage.getBoundingClientRect();
+
+            const startX = from.left + from.width/2 - s.left;
+            const startY = from.top + from.height/2 - s.top;
+            const endX = to.left + to.width/2 - s.left;
+            const endY = to.top + to.height/2 - s.top;
+
+            const pkt = document.createElement('div');
+            pkt.className = `packet ${type}`;
+            stage.appendChild(pkt);
+
+            const anim = pkt.animate([
+                { transform: `translate(${startX}px, ${startY}px)` },
+                { transform: `translate(${endX}px, ${endY}px)` }
+            ], {
+                duration: duration,
+                delay: delay,
+                easing: 'ease-in-out',
+                fill: 'forwards'
+            });
+
+            anim.onfinish = () => { pkt.remove(); };
+            return anim.finished; // 支持 Promise 链式调用
+        }
+
+        // 生成日常峰值时的大流量干扰网络
+        function startBackgroundTraffic() {
+            const rooms = ['r1', 'r2', 'r3'];
+            rooms.forEach((r, idx) => {
+                const interval = setInterval(() => {
+                    // 从病房发给汇聚机
+                    animatePacket(r, 'ra', 'video', 800).then(() => {
+                        // 汇聚机发向传统链路 (故意减慢以制造堵塞感)
+                        animatePacket('ra', 'rb', 'video', 2000).then(() => {
+                            animatePacket('rb', 'nurse', 'video', 1000);
+                        });
+                    });
+                }, 700 + idx * 300);
+                bgTrafficIntervals.push(interval);
+            });
+        }
+
+        function stopBackgroundTraffic() {
+            bgTrafficIntervals.forEach(clearInterval);
+            bgTrafficIntervals = [];
+        }
+
+        function sleep(ms) {
+            return new Promise(r => setTimeout(r, ms));
+        }
+
+        function clearPackets() {
+            document.querySelectorAll('.packet').forEach(p => p.remove());
+        }
+
+        // ==========================
+        // 主故事线编排
+        // ==========================
+        async function playStory() {
+            btnPlay.disabled = true;
+            btnReset.disabled = true;
+
+            /* 幕：隐私常态与高峰拥塞 */
+            setNarration("【常态保护】各大房间均部署了边缘计算网关。老人们生活视频本地闭环处理，<br>绝不上传公网！只传输普通影音流量，最大化守护隐私尊严。");
+            document.querySelectorAll('.badge').forEach(b => b.style.color = 'var(--success)');
+            startBackgroundTraffic();
+            await sleep(5500);
+
+            setNarration("【网络晚高峰】时值探视高峰期，大批老人正在刷视频、给子女打高清电话。<br>海量并发流量导致中间的 <span style='color:var(--danger)'>传统 OSPF 网络出现严重拥堵！</span>");
+            document.getElementById('link-a-b').classList.add('congested');
+            document.getElementById('rb').style.borderColor = 'var(--danger)';
+            document.getElementById('queue-label').style.opacity = 1;
+            await sleep(6000);
+
+            /* 幕：突发危机 (传统悲剧) */
+            setNarration("【突发危机！】意外发生：102 房间内的老人不慎跌倒落地，边缘网关瞬间发生<span style='color:var(--danger)'>紧急异常</span>！");
+            document.getElementById('r2').classList.add('emergency');
+            await sleep(3500);
+            
+            setNarration("【传统网络痛点】此时通过传统逻辑发送的红色呼救报文，<br>不幸地和大量娱乐视频挤在一起。告警流量陷入无休止的排队，最终可能被挤压丢包！");
+            // 发送红色警告包，极度缓慢，展现被阻碍
+            animatePacket('r2', 'ra', 'emergency', 1000);
+            await sleep(1000);
+            animatePacket('ra', 'rb', 'emergency', 12000); // 12秒钟极其漫长
+            await sleep(5000); // 让观众看着很急
+
+            /* 幕：破局 (SRv6发挥作用) */
+            clearPackets(); // 重开新一局发包
+            setNarration("【算力下沉与网络协同】在我们的方案中，一旦边缘网关计算到跌倒这一高优事件，<br>立刻通知云端协同：自动开启 SRv6 的专属备份备用线路！");
+            document.getElementById('link-a-c').classList.add('srv6');
+            document.getElementById('rc').style.borderColor = 'var(--success)';
+            document.getElementById('rc').style.boxShadow = '0 0 25px var(--success)';
+            await sleep(4000);
+
+            /* 幕：救活链路 */
+            setNarration("【极致时延】SRv6 引导最新生成的求助报文绕过多业务阻塞区，走上畅通无阻的绿色生命通道。<br><span style='color:var(--success)'>以零延迟毫秒级的速度瞬达云端护士台！</span>");
+            animatePacket('r2', 'ra', 'emergency', 200).then(() => {
+                return animatePacket('ra', 'rc', 'emergency', 300);
+            }).then(() => {
+                return animatePacket('rc', 'nurse', 'emergency', 250);
+            }).then(() => {
+                document.getElementById('nurse').classList.add('emergency');
+            });
+            await sleep(3000);
+
+            /* 幕：多端联动抢救 */
+            setNarration("【区域群防响应】护士大台收到警报的同时，秒级通过反向下发统筹报文通知 <br>临近的101、103房间老人进行互助联动，抢夺抢救黄金六十秒！");
+            animatePacket('nurse', 'rc', 'help', 300).then(() => {
+                return animatePacket('rc', 'ra', 'help', 300);
+            }).then(() => {
+                // 收到消息后，发给周边房间
+                animatePacket('ra', 'r1', 'help', 300).then(() => {
+                    document.getElementById('r1').classList.add('help');
+                    document.getElementById('r1').querySelector('.badge').innerHTML = '🚨 <span style="color:var(--warning)">收到邻里互助求助</span>';
+                });
+                animatePacket('ra', 'r3', 'help', 300).then(() => {
+                    document.getElementById('r3').classList.add('help');
+                    document.getElementById('r3').querySelector('.badge').innerHTML = '🚨 <span style="color:var(--warning)">收到邻里互助求助</span>';
+                });
+            });
+
+            await sleep(5000);
+            setNarration("【演示完美落幕】这就是基于 SRv6 和边缘感知结合构建的下一代智慧养老院模型。<br>让每一次跌倒都有回音，让每位老人都活得更有尊严！");
+            
+            // 录制结束，可以停止背景或者等待下次复位
+            btnReset.disabled = false;
+        }
+
+        btnPlay.onclick = playStory;
+
+        btnReset.onclick = () => {
+            stopBackgroundTraffic();
+            clearPackets();
+            
+            // 状态洗牌清空
+            document.querySelectorAll('.node').forEach(n => {
+                n.classList.remove('emergency');
+                n.classList.remove('help');
+                n.style.borderColor = '';
+                n.style.boxShadow = '';
+            });
+            
+            document.getElementById('r1').querySelector('.badge').innerHTML = '🔒 边缘AI监控<br>隐私不上传';
+            document.getElementById('r3').querySelector('.badge').innerHTML = '🔒 边缘AI监控<br>隐私不上传';
+            
+            document.getElementById('link-a-b').classList.remove('congested');
+            document.getElementById('link-a-c').classList.remove('srv6');
+            document.getElementById('queue-label').style.opacity = 0;
+            
+            setNarration("点击\"播放演示\"开始动画展示。");
+            btnPlay.disabled = false;
+        };
+    </script>
+</body>
+</html>

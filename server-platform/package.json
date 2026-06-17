@@ -1,0 +1,14 @@
+{
+  "name": "elderly-care-srv6",
+  "version": "1.0.0",
+  "description": "智慧养老算网协同系统 - SRv6 + Edge AI",
+  "main": "backend/app.js",
+  "scripts": {
+    "start": "node backend/app.js",
+    "dev": "node backend/app.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1"
+  }
+}

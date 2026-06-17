@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>告警中心 - 智慧养老算网协同系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --bg: #f5f7fa; --card: #fff; --border: #e4e7ed;
+            --text: #2c3e50; --text2: #7f8c8d;
+            --primary: #3498db; --success: #2ecc71; --warning: #f39c12; --danger: #e74c3c;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', 'Noto Sans SC', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        /* 导航 */
+        .topbar {
+            background: white; padding: 12px 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .topbar .brand { font-size: 1.2rem; font-weight: 700; }
+        .topbar .brand i { color: #e74c3c; margin-right: 8px; }
+        .topbar .nav-links { display: flex; gap: 16px; }
+        .topbar .nav-links a {
+            text-decoration: none; color: #7f8c8d; font-weight: 500;
+            padding: 8px 14px; border-radius: 8px; transition: 0.3s;
+        }
+        .topbar .nav-links a:hover, .topbar .nav-links a.active { background: #fef0f0; color: #e74c3c; }
+
+        .main-content { max-width: 1400px; margin: 0 auto; padding: 24px 30px; }
+
+        /* 筛选栏 */
+        .filter-bar {
+            background: white; border-radius: 14px; padding: 16px 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03); margin-bottom: 20px;
+            display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+            border: 1px solid var(--border);
+        }
+        .filter-bar .filter-group { display: flex; align-items: center; gap: 8px; }
+        .filter-bar label { font-size: 0.85rem; font-weight: 600; color: #7f8c8d; white-space: nowrap; }
+        .filter-pill {
+            padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; cursor: pointer;
+            border: 1px solid #ddd; background: white; transition: 0.3s; font-weight: 500;
+        }
+        .filter-pill:hover { border-color: #3498db; }
+        .filter-pill.active { background: #3498db; color: white; border-color: #3498db; }
+        .filter-pill.l1.active { background: #e74c3c; border-color: #e74c3c; }
+        .filter-pill.l2.active { background: #f39c12; border-color: #f39c12; }
+        .filter-pill.l3.active { background: #95a5a6; border-color: #95a5a6; }
+
+        /* 统计条 */
+        .alert-stats {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px;
+        }
+        .alert-stat-card {
+            background: white; border-radius: 12px; padding: 16px; text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03); border: 1px solid var(--border);
+        }
+        .alert-stat-card .num { font-size: 2rem; font-weight: 900; }
+        .alert-stat-card .lbl { font-size: 0.8rem; color: #7f8c8d; margin-top: 4px; }
+
+        /* 告警列表 */
+        .alert-list { display: flex; flex-direction: column; gap: 12px; }
+        .alert-item {
+            background: white; border-radius: 14px; padding: 20px 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03); border: 1px solid var(--border);
+            transition: 0.3s; cursor: pointer; position: relative; overflow: hidden;
+        }
+        .alert-item:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.08); transform: translateY(-1px); }
+        .alert-item.level-L1 { border-left: 5px solid #e74c3c; }
+        .alert-item.level-L2 { border-left: 5px solid #f39c12; }
+        .alert-item.level-L3 { border-left: 5px solid #95a5a6; }
+
+        .alert-item .alert-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+        .level-badge {
+            padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px;
+        }
+        .level-badge.l1 { background: #fde8e8; color: #c0392b; }
+        .level-badge.l2 { background: #fef3e2; color: #d68910; }
+        .level-badge.l3 { background: #eaeded; color: #5d6d7e; }
+
+        .status-badge {
+            padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+        }
+        .status-pending { background: #fde8e8; color: #e74c3c; animation: blink 1.5s infinite; }
+        .status-processing { background: #e8f4fd; color: #3498db; }
+        .status-done { background: #e6f9f0; color: #27ae60; }
+
+        .alert-item .alert-body { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+        .alert-item .alert-info { flex: 1; min-width: 250px; }
+        .alert-item .alert-info h6 { margin: 0 0 4px 0; font-weight: 700; }
+        .alert-item .alert-info .desc { font-size: 0.85rem; color: #7f8c8d; }
+        .alert-item .alert-meta { display: flex; gap: 16px; font-size: 0.8rem; color: #95a5a6; flex-wrap: wrap; }
+        .alert-item .alert-actions { display: flex; gap: 8px; flex-shrink: 0; }
+        .alert-item .alert-actions .btn { border-radius: 8px; font-size: 0.85rem; }
+
+        .network-tag {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600;
+        }
+        .network-tag.srv6 { background: #e6f9f0; color: #27ae60; }
+        .network-tag.qos { background: #e8f4fd; color: #3498db; }
+
+        @keyframes blink { 50% { opacity: 0.5; } }
+        @keyframes phoneShake {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(10deg); }
+            50% { transform: rotate(-10deg); }
+            75% { transform: rotate(5deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* 详情模态框 */
+        .detail-modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: 0.3s;
+        }
+        .detail-modal-overlay.show { opacity: 1; pointer-events: all; }
+        .detail-modal {
+            background: white; border-radius: 20px; width: 700px; max-width: 95vw;
+            max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .detail-modal .modal-head {
+            padding: 20px 24px; border-bottom: 1px solid #eee;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .detail-modal .modal-body { padding: 24px; }
+        .detail-modal .info-row {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;
+        }
+        .detail-modal .info-item { }
+        .detail-modal .info-item .key { font-size: 0.8rem; color: #95a5a6; margin-bottom: 2px; }
+        .detail-modal .info-item .val { font-weight: 600; }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .alert-stats { grid-template-columns: repeat(3, 1fr); }
+            .filter-bar { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="topbar">
+        <div class="brand"><i class="bi bi-bell-fill"></i> 告警管理中心</div>
+        <div class="nav-links">
+            <a href="dashboard.html"><i class="bi bi-speedometer2"></i> 仪表板</a>
+            <a href="alarm.html" class="active"><i class="bi bi-bell-fill"></i> 告警中心</a>
+            <a href="history.html"><i class="bi bi-clock-history"></i> 历史记录</a>
+        </div>
+        <div>
+            <a href="../login.html" class="btn btn-outline-secondary btn-sm rounded-pill">退出</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <!-- 统计条 -->
+        <div class="alert-stats" id="alertStats"></div>
+
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+            <div class="filter-group">
+                <label>告警等级：</label>
+                <span class="filter-pill active" data-filter="all" onclick="setFilter('level', 'all', this)">全部</span>
+                <span class="filter-pill l1" data-filter="L1" onclick="setFilter('level', 'L1', this)">L1 紧急</span>
+                <span class="filter-pill l2" data-filter="L2" onclick="setFilter('level', 'L2', this)">L2 严重</span>
+                <span class="filter-pill l3" data-filter="L3" onclick="setFilter('level', 'L3', this)">L3 一般</span>
+            </div>
+            <div class="filter-group ms-auto">
+                <label>处理状态：</label>
+                <span class="filter-pill active" data-filter="all" onclick="setFilter('status', 'all', this)">全部</span>
+                <span class="filter-pill" data-filter="待处理" onclick="setFilter('status', '待处理', this)">待处理</span>
+                <span class="filter-pill" data-filter="处理中" onclick="setFilter('status', '处理中', this)">处理中</span>
+                <span class="filter-pill" data-filter="已完成" onclick="setFilter('status', '已完成', this)">已完成</span>
+            </div>
+            <div class="filter-group">
+                <input type="text" class="form-control form-control-sm" placeholder="搜索老人姓名/房间号..." 
+                       style="border-radius:20px; width:200px;" id="searchInput" oninput="applyFilters()">
+            </div>
+        </div>
+
+        <!-- 告警列表 -->
+        <div class="alert-list" id="alertList"></div>
+    </div>
+
+    <!-- 告警详情弹窗 -->
+    <div class="detail-modal-overlay" id="detailOverlay" onclick="closeDetail(event)">
+        <div class="detail-modal" onclick="event.stopPropagation()">
+            <div class="modal-head">
+                <h5 class="m-0 fw-bold" id="detailTitle">告警详情</h5>
+                <button class="btn-close" onclick="closeDetail()"></button>
+            </div>
+            <div class="modal-body" id="detailBody"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ==================== 告警数据 ====================
+        const alertData = [
+            {
+                id: 'ALT-001', level: 'L1', type: '跌倒检测', elderly: '王爷爷', room: '阳光社区 5栋102户', bed: '居家',
+                age: 85, gender: '男', history: '中风偏瘫康复期',
+                heartRate: 155, bloodOxygen: 89, status: '处理中',
+                triggerTime: '2026-06-17 14:32:18', confirmTime: '2026-06-17 14:33:05',
+                handler: '张护士', handlerPhone: '138****6789',
+                desc: '姿态算法检测到猛烈下坠，心率从72bpm骤升至155bpm，血氧降至89%，判定为重度跌倒事件。',
+                aiConfidence: '98.7%', networkPolicy: 'SRv6显式路径+算网切片',
+                segmentList: 'FD00:1::1 → FD00:3::2 → FD00:4::1', latency: '3.2ms',
+                networkTag: 'srv6', networkTagLabel: 'SRv6专线',
+                family: { name: '王磊', relation: '儿子', phone: '135****0123', addr: '本市余杭区文一西路77号' }
+            },
+            {
+                id: 'ALT-002', level: 'L2', type: '离床超时', elderly: '李奶奶', room: '翠苑养老院 A区 102室', bed: '养老院',
+                age: 76, gender: '女', history: '阿兹海默症初期',
+                heartRate: 80, bloodOxygen: 96, status: '待处理',
+                triggerTime: '2026-06-17 13:50:00', confirmTime: null,
+                handler: null, handlerPhone: null,
+                desc: '卫生间活动时间超过40分钟，可能发生意外，需护理人员前往查看。',
+                aiConfidence: '82.0%', networkPolicy: '轻量级QoS(EF队列)',
+                segmentList: '—', latency: '12.5ms',
+                networkTag: 'qos', networkTagLabel: 'QoS保障',
+                family: { name: '李明华', relation: '女儿', phone: '139****8901', addr: '本市拱墅区莫干山路56号' }
+            },
+            {
+                id: 'ALT-003', level: 'L1', type: '心率异常+跌倒', elderly: '周奶奶', room: '翠苑养老院 B区 205室', bed: '养老院',
+                age: 83, gender: '女', history: '重度心脏病、帕金森',
+                heartRate: 180, bloodOxygen: 85, status: '待处理',
+                triggerTime: '2026-06-17 15:10:42', confirmTime: null,
+                handler: null, handlerPhone: null,
+                desc: '卫生间洗漱滑倒，姿态算法捕获剧烈下坠，心率飙升至180bpm，血氧急速下降至85%。',
+                aiConfidence: '99.5%', networkPolicy: 'SRv6显式路径+算网切片',
+                segmentList: 'FD00:1::1 → FD00:3::2 → FD00:4::1', latency: '2.8ms',
+                networkTag: 'srv6', networkTagLabel: 'SRv6专线',
+                family: { name: '周明', relation: '儿子', phone: '131****2345', addr: '本市富阳区桂花西路15号' }
+            },
+            {
+                id: 'ALT-004', level: 'L2', type: '体征异常', elderly: '张爷爷', room: '翠苑养老院 B区 201室', bed: '养老院',
+                age: 88, gender: '男', history: '冠心病、起搏器植入',
+                heartRate: 110, bloodOxygen: 92, status: '已完成',
+                triggerTime: '2026-06-16 22:15:30', confirmTime: '2026-06-16 22:18:10',
+                handler: '李护士', handlerPhone: '139****1234',
+                desc: '起搏器报告心率异常升高，持续时间超过15分钟。经检查后确认起搏器工作正常，系老人情绪激动所致。',
+                aiConfidence: '91.0%', networkPolicy: '轻量级QoS(EF队列)',
+                segmentList: '—', latency: '15.1ms',
+                networkTag: 'qos', networkTagLabel: 'QoS保障',
+                family: { name: '张伟', relation: '儿子', phone: '137****2345', addr: '本市上城区解放路102号' }
+            },
+            {
+                id: 'ALT-005', level: 'L1', type: '跌倒检测', elderly: '赵奶奶', room: '阳光社区 3栋201户', bed: '居家',
+                age: 79, gender: '女', history: '骨质疏松、轻度跌倒史',
+                heartRate: 135, bloodOxygen: 90, status: '已完成',
+                triggerTime: '2026-06-16 08:45:12', confirmTime: '2026-06-16 08:46:30',
+                handler: '王护士长', handlerPhone: '136****5678',
+                desc: '床沿起身时不慎滑倒，姿态分析检测到侧向跌倒动作。经检查仅轻微擦伤，已安抚老人。',
+                aiConfidence: '97.3%', networkPolicy: 'SRv6显式路径+算网切片',
+                segmentList: 'FD00:1::1 → FD00:2::1 → FD00:4::1', latency: '4.1ms',
+                networkTag: 'srv6', networkTagLabel: 'SRv6专线',
+                family: { name: '赵敏', relation: '女儿', phone: '136****6789', addr: '本市滨江区江南大道333号' }
+            },
+            {
+                id: 'ALT-006', level: 'L3', type: '视频异常', elderly: '孙爷爷', room: '锦绣家园 2栋502', bed: '居家',
+                age: 74, gender: '男', history: '腰椎间盘突出',
+                heartRate: 72, bloodOxygen: 98, status: '已完成',
+                triggerTime: '2026-06-15 19:30:00', confirmTime: '2026-06-15 19:35:00',
+                handler: '系统自动', handlerPhone: '—',
+                desc: '监控画面短暂模糊，判定为摄像头镜头污染，已自动发送清洁提醒。',
+                aiConfidence: '65.0%', networkPolicy: '带宽预留(BW Guarantee)',
+                segmentList: '—', latency: '25.0ms',
+                networkTag: '', networkTagLabel: '常规',
+                family: { name: '孙强', relation: '儿子', phone: '132****8901', addr: '本市萧山区市心北路88号' }
+            },
+            {
+                id: 'ALT-007', level: 'L1', type: '呼吸异常', elderly: '刘奶奶', room: '康桥居家 8号301', bed: '居家',
+                age: 81, gender: '女', history: '慢阻肺(COPD)',
+                heartRate: 98, bloodOxygen: 78, status: '已完成',
+                triggerTime: '2026-06-14 03:22:45', confirmTime: '2026-06-14 03:25:00',
+                handler: '张护士', handlerPhone: '138****6789',
+                desc: '毫米波雷达检测到呼吸频率异常降低，血氧骤降至78%，判定为COPD急性发作。已紧急供氧并送医。',
+                aiConfidence: '96.1%', networkPolicy: 'SRv6显式路径+算网切片',
+                segmentList: 'FD00:1::1 → FD00:3::2 → FD00:4::1', latency: '2.5ms',
+                networkTag: 'srv6', networkTagLabel: 'SRv6专线',
+                family: { name: '刘芳', relation: '女儿', phone: '133****4567', addr: '本市临平区星光街22号' }
+            },
+        ];
+
+        // ==================== 筛选状态 ====================
+        let filters = { level: 'all', status: 'all', search: '' };
+
+        function setFilter(type, value, el) {
+            filters[type] = value;
+            // 更新UI
+            el.parentElement.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+            el.classList.add('active');
+            applyFilters();
+        }
+
+        function applyFilters() {
+            filters.search = document.getElementById('searchInput').value.trim().toLowerCase();
+            renderAlertList();
+            updateStats();
+        }
+
+        // ==================== 渲染告警列表 ====================
+        function renderAlertList() {
+            const filtered = alertData.filter(a => {
+                if (filters.level !== 'all' && a.level !== filters.level) return false;
+                if (filters.status !== 'all' && a.status !== filters.status) return false;
+                if (filters.search && !a.elderly.toLowerCase().includes(filters.search) &&
+                    !a.room.toLowerCase().includes(filters.search) && !a.id.toLowerCase().includes(filters.search)) return false;
+                return true;
+            });
+
+            const container = document.getElementById('alertList');
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-5 text-muted">
+                    <i class="bi bi-inbox" style="font-size:3rem;"></i>
+                    <p class="mt-2">暂无匹配的告警记录</p>
+                </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(a => {
+                const statusCls = a.status === '待处理' ? 'status-pending' : (a.status === '处理中' ? 'status-processing' : 'status-done');
+                const lvlCls = a.level === 'L1' ? 'l1' : (a.level === 'L2' ? 'l2' : 'l3');
+                const netCls = a.networkTag === 'srv6' ? 'srv6' : (a.networkTag === 'qos' ? 'qos' : '');
+                const hasActions = a.status !== '已完成';
+
+                return `
+                <div class="alert-item level-${a.level}" onclick="showDetail('${a.id}')">
+                    <div class="alert-header">
+                        <span class="level-badge ${lvlCls}">${a.level} ${a.level === 'L1' ? '紧急' : (a.level === 'L2' ? '严重' : '一般')}</span>
+                        <span class="badge bg-light text-dark">${a.type}</span>
+                        <span class="status-badge ${statusCls}">${a.status}</span>
+                        <span class="network-tag ${netCls}"><i class="bi bi-${a.networkTag === 'srv6' ? 'shield-check' : (a.networkTag === 'qos' ? 'wifi' : 'circle')}"></i> ${a.networkTagLabel}</span>
+                        <span class="ms-auto text-muted" style="font-size:0.8rem;">${a.id}</span>
+                    </div>
+                    <div class="alert-body">
+                        <div class="alert-info">
+                            <h6>${a.elderly} · ${a.room} ${a.bed} <small class="text-muted fw-normal">${a.age}岁/${a.gender}</small></h6>
+                            <p class="desc mb-2">${a.desc}</p>
+                            <div class="alert-meta">
+                                <span><i class="bi bi-heart-pulse-fill text-danger"></i> ${a.heartRate} bpm</span>
+                                <span><i class="bi bi-droplet-fill text-primary"></i> 血氧 ${a.bloodOxygen}%</span>
+                                <span><i class="bi bi-cpu"></i> AI置信度 ${a.aiConfidence}</span>
+                                <span><i class="bi bi-clock"></i> ${a.triggerTime}</span>
+                                ${a.latency ? `<span><i class="bi bi-lightning-charge text-warning"></i> 送达 ${a.latency}</span>` : ''}
+                            </div>
+                        </div>
+                        ${hasActions ? `
+                        <div class="alert-actions" onclick="event.stopPropagation()">
+                            <button class="btn btn-danger btn-sm" onclick="handleAlert('${a.id}', 'confirm')">
+                                <i class="bi bi-check-circle"></i> 确认接警
+                            </button>
+                            ${a.level === 'L1' ? `
+                            <button class="btn btn-outline-danger btn-sm" onclick="handleAlert('${a.id}', '120')">
+                                <i class="bi bi-ambulance"></i> 120
+                            </button>` : ''}
+                        </div>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // ==================== 统计 ====================
+        function updateStats() {
+            const total = alertData.length;
+            const l1 = alertData.filter(a => a.level === 'L1').length;
+            const l2 = alertData.filter(a => a.level === 'L2').length;
+            const pending = alertData.filter(a => a.status === '待处理').length;
+            const processing = alertData.filter(a => a.status === '处理中').length;
+
+            document.getElementById('alertStats').innerHTML = `
+                <div class="alert-stat-card">
+                    <div class="num text-dark">${total}</div><div class="lbl">告警总数</div>
+                </div>
+                <div class="alert-stat-card" style="border-left:3px solid #e74c3c;">
+                    <div class="num text-danger">${l1}</div><div class="lbl">L1 紧急告警</div>
+                </div>
+                <div class="alert-stat-card" style="border-left:3px solid #f39c12;">
+                    <div class="num text-warning">${l2}</div><div class="lbl">L2 严重告警</div>
+                </div>
+                <div class="alert-stat-card" style="border-left:3px solid #e74c3c;">
+                    <div class="num text-danger">${pending}</div><div class="lbl">待处理</div>
+                </div>
+                <div class="alert-stat-card" style="border-left:3px solid #3498db;">
+                    <div class="num text-primary">${processing}</div><div class="lbl">处理中</div>
+                </div>
+            `;
+        }
+
+        // ==================== 告警操作 ====================
+        function handleAlert(id, action) {
+            const alert = alertData.find(a => a.id === id);
+            if (!alert) return;
+
+            if (action === 'confirm') {
+                alert.status = '处理中';
+                alert.confirmTime = new Date().toISOString().replace('T', ' ').substring(0, 19);
+                alert.handler = '当前用户';
+                showToast(`已确认告警 ${id}，请立即前往 ${alert.room} 处理！`, 'success');
+            } else if (action === '120') {
+                showToast(`已自动拨打120急救电话！目标：${alert.room} ${alert.elderly}`, 'danger');
+            } else if (action === 'resolve') {
+                alert.status = '已完成';
+                showToast(`告警 ${id} 已标记为完成。`, 'success');
+            }
+            applyFilters();
+        }
+
+        function showToast(msg, type) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position:fixed; top:20px; right:20px; z-index:9999;
+                padding:14px 24px; border-radius:12px; color:white; font-weight:600;
+                background:${type === 'danger' ? '#e74c3c' : '#2ecc71'};
+                box-shadow:0 8px 30px rgba(0,0,0,0.2); animation:slideIn 0.4s ease;
+            `;
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = '0.5s'; }, 3000);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        // ==================== 详情弹窗 ====================
+        function showDetail(id) {
+            const a = alertData.find(x => x.id === id);
+            if (!a) return;
+            const f = a.family || { name: '暂无', relation: '—', phone: '—', addr: '—' };
+
+            document.getElementById('detailTitle').textContent = `${a.id} - ${a.elderly} ${a.type}告警`;
+            document.getElementById('detailBody').innerHTML = `
+                <div class="info-row">
+                    <div class="info-item"><div class="key">告警等级</div><div class="val"><span class="level-badge ${a.level === 'L1' ? 'l1' : (a.level === 'L2' ? 'l2' : 'l3')}">${a.level}</span></div></div>
+                    <div class="info-item"><div class="key">处理状态</div><div class="val">${a.status}</div></div>
+                    <div class="info-item"><div class="key">老人姓名</div><div class="val">${a.elderly}</div></div>
+                    <div class="info-item"><div class="key">地点/床位</div><div class="val">${a.room} ${a.bed}</div></div>
+                    <div class="info-item"><div class="key">年龄/性别</div><div class="val">${a.age}岁 / ${a.gender}</div></div>
+                    <div class="info-item"><div class="key">既往病史</div><div class="val text-danger">${a.history}</div></div>
+                    <div class="info-item"><div class="key">心率</div><div class="val text-danger">${a.heartRate} bpm</div></div>
+                    <div class="info-item"><div class="key">血氧饱和度</div><div class="val text-danger">${a.bloodOxygen}%</div></div>
+                    <div class="info-item"><div class="key">AI置信度</div><div class="val">${a.aiConfidence}</div></div>
+                    <div class="info-item"><div class="key">触发时间</div><div class="val">${a.triggerTime}</div></div>
+                    <div class="info-item"><div class="key">确认时间</div><div class="val">${a.confirmTime || '—'}</div></div>
+                    <div class="info-item"><div class="key">处理人</div><div class="val">${a.handler || '—'}</div></div>
+                    <div class="info-item" style="grid-column:1/-1;"><div class="key">事件描述</div><div class="val">${a.desc}</div></div>
+                    <div class="info-item"><div class="key">网络保障策略</div><div class="val text-success fw-bold">${a.networkPolicy}</div></div>
+                    <div class="info-item"><div class="key">SRv6段列表</div><div class="val" style="font-family:monospace;">${a.segmentList}</div></div>
+                    <div class="info-item"><div class="key">告警送达时延</div><div class="val text-success">${a.latency}</div></div>
+                </div>
+                <hr>
+                <h6 class="fw-bold mb-2"><i class="bi bi-people-fill text-warning"></i> 紧急联系人</h6>
+                <div style="display:flex; align-items:center; gap:12px; padding:12px; background:#fef3e2; border-radius:10px; margin-bottom:8px;">
+                    <div style="width:40px; height:40px; border-radius:50%; background:#f39c12; color:white; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1.1rem;">${f.name.charAt(0)}</div>
+                    <div style="flex:1;">
+                        <div class="fw-bold">${f.name} <small class="text-muted fw-normal">(${f.relation})</small></div>
+                        <div class="small text-primary"><i class="bi bi-telephone"></i> ${f.phone}</div>
+                        <div class="small text-muted"><i class="bi bi-geo-alt"></i> ${f.addr}</div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-2">
+                    ${a.status === '待处理' ? `<button class="btn btn-danger" onclick="handleAlert('${a.id}','confirm');closeDetail();"><i class="bi bi-check-circle"></i> 确认接警</button>` : ''}
+                    ${a.status === '处理中' ? `<button class="btn btn-success" onclick="handleAlert('${a.id}','resolve');closeDetail();"><i class="bi bi-check2-all"></i> 标记完成</button>` : ''}
+                    <button class="btn btn-warning" onclick="notifyFamilyAlert('${a.id}');closeDetail();"><i class="bi bi-telephone-fill"></i> 通知家属</button>
+                    ${a.level === 'L1' ? `<button class="btn btn-outline-danger" onclick="call120Alert('${a.id}');closeDetail();"><i class="bi bi-ambulance"></i> 呼叫120</button>` : ''}
+                    <button class="btn btn-outline-secondary" onclick="closeDetail()">关闭</button>
+                </div>
+            `;
+            document.getElementById('detailOverlay').classList.add('show');
+        }
+
+        function notifyFamilyAlert(id) {
+            const a = alertData.find(x => x.id === id);
+            if (!a || !a.family) return;
+            const f = a.family;
+
+            // 创建醒目的中心弹窗
+            const toast = document.createElement('div');
+            toast.style.cssText = 'position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:99999; background:white; border-radius:16px; box-shadow:0 15px 50px rgba(0,0,0,0.4); width:430px; max-width:95vw; overflow:hidden;';
+            toast.innerHTML = `
+                <div style="background:linear-gradient(135deg,#e74c3c,#c0392b); color:white; padding:16px 20px; font-weight:700; font-size:1.1rem; display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:1.8rem; animation: phoneShake 0.3s infinite;">📳</span> 紧急通知家属
+                </div>
+                <div style="padding:16px 20px;">
+                    <div style="display:flex; align-items:center; gap:10px; padding:6px 0; color:#27ae60; font-weight:600;">
+                        <i class="bi bi-telephone-fill"></i> 已拨通 <strong>${f.name}(${f.relation})</strong>：${f.phone}
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; padding:6px 0; color:#27ae60; font-weight:600;">
+                        <i class="bi bi-chat-dots-fill"></i> 已发送紧急短信至 ${f.phone}
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; padding:6px 0; color:#27ae60; font-weight:600;">
+                        <i class="bi bi-bell-fill"></i> APP已推送告警通知 + 一键导航
+                    </div>
+                    <div style="background:#fff5f5; border:2px solid #e74c3c; border-radius:8px; padding:10px; margin-top:10px; text-align:center;">
+                        <i class="bi bi-alarm-fill text-danger"></i>
+                        <strong class="text-danger" style="font-size:1.1rem;">3分钟内已送达全部通知</strong><br>
+                        <small class="text-muted">家属手机将持续震动警示，预计15分钟内到达</small>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="btn btn-outline-secondary w-100 mt-3 btn-sm">确认关闭</button>
+                </div>
+            `;
+            document.body.appendChild(toast);
+
+            // 震动手机
+            if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+        }
+
+        function call120Alert(id) {
+            const a = alertData.find(x => x.id === id);
+            if (!a) return;
+            showToast(`🚑 120已接通！急救车正前往：${a.room}，患者：${a.elderly}，${a.age}岁，${a.history}。`, 'danger');
+        }
+
+        function closeDetail(e) {
+            if (e && e.target !== document.getElementById('detailOverlay')) return;
+            document.getElementById('detailOverlay').classList.remove('show');
+        }
+
+        // ==================== 初始化 ====================
+        window.onload = function() {
+            applyFilters();
+        };
+
+        // 键盘关闭弹窗
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+    </script>
+</body>
+</html>

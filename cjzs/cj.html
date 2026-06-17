@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>端测协同智慧养老：全屏沉浸式突发跌倒极速响应场景</title>
+    <link rel="stylesheet" href="cj.css">
+</head>
+<body>
+
+    <!-- 绝对满屏视口 (移除所有外置边框与标题栏，纯沉浸式) -->
+    <div class="camera-viewport">
+        
+        <!-- 全景大世界 (200vw宽) -->
+        <div class="world" id="world">
+            
+            <!-- 【左侧 100vw】满屏居家看护场景 -->
+            <div class="scene home-scene">
+                <!-- 满屏墙纸与地板 -->
+                <div class="wall-paper"></div>
+                <div class="wooden-floor"></div>
+
+                <!-- 居家软装放大适配满屏 -->
+                <div class="painting painting-1"><div class="art-landscape"></div></div>
+                <div class="painting painting-2"><div class="art-landscape"></div></div>
+                <div class="ceiling-lamp">
+                    <div class="lamp-shade"></div>
+                    <div class="lamp-bulb" id="lamp-bulb"></div>
+                </div>
+
+                <!-- 书架与沙发放大 -->
+                <div class="bookshelf">
+                    <div class="shelf-tier"><div class="book bd-red"></div><div class="book bd-blue"></div></div>
+                    <div class="shelf-tier"><div class="book bd-green"></div><div class="clock-on-shelf"></div></div>
+                    <div class="shelf-tier"><div class="book bd-purple"></div><div class="book bd-yellow"></div></div>
+                    <div class="shelf-cabinet"></div>
+                </div>
+
+                <div class="home-sofa">
+                    <div class="sofa-base"></div>
+                    <div class="pillow pillow-yellow"></div>
+                    <div class="pillow pillow-orange"></div>
+                </div>
+                <!-- 桌子与新增的路由器 -->
+                <div class="coffee-table">
+                    <div class="table-top"></div>
+                    <div class="table-leg tl-left"></div>
+                    <div class="table-leg tl-right"></div>
+                    <!-- 智能家庭路由器 -->
+                    <div class="router" id="router">
+                        <div class="router-ant ant-left"></div>
+                        <div class="router-ant ant-right"></div>
+                        <div class="router-body"><div class="router-led" id="router-led"></div></div>
+                        <div class="router-label">家庭网关</div>
+                    </div>
+                </div>
+
+                <div class="potted-plant plant-big">
+                    <div class="pot pot-pink"></div>
+                    <div class="leaves"><div class="leaf l1"></div><div class="leaf l2"></div><div class="leaf l3"></div></div>
+                </div>
+                <div class="potted-plant plant-small">
+                    <div class="pot pot-blue"></div>
+                    <div class="leaves"><div class="leaf s1"></div><div class="leaf s2"></div></div>
+                </div>
+
+                <!-- 侧装墙壁监控摄像头 (安装在左侧或右上角) -->
+                <div class="edge-sensor wall-camera" id="edge-sensor">
+                    <div class="camera-bracket"></div>
+                    <div class="camera-body">
+                        <div class="sensor-eye">
+                            <div class="sensor-lens"></div>
+                        </div>
+                        <div class="sensor-wave" id="sensor-wave"></div>
+                    </div>
+                    <div class="sensor-label">边缘AI摄像机</div>
+                    <!-- 边缘计算数据处理面板 -->
+                    <div class="edge-compute-panel" id="compute-panel">
+                        <div class="ec-header">【边缘端本地推理完成】</div>
+                        <ul class="ec-list">
+                            <li>▶ 提取人体骨骼关键点</li>
+                            <li>▶ 摔倒置信度：<span style="color:#f44336;font-weight:bold;">99.8%</span></li>
+                            <li>▶ 隐私拦截：丢弃图像，仅上报信令</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 放大并优化的老人模型 (姿态摆正) -->
+                <div class="grandma" id="grandma">
+                    <div class="gm-head">
+                        <div class="gm-bun"></div>
+                        <div class="gm-hair"></div>
+                        <div class="gm-face">
+                            <div class="gm-glasses">
+                                <div class="glass-lens gl-left"><div class="eye-dot"></div></div>
+                                <div class="glass-lens gl-right"><div class="eye-dot"></div></div>
+                                <div class="glass-bridge"></div>
+                            </div>
+                            <div class="gm-mouth"></div>
+                        </div>
+                    </div>
+                    <div class="gm-body">
+                        <div class="gm-shirt"></div>
+                        <div class="gm-cardigan"></div>
+                        <div class="gm-skirt"></div>
+                        <div class="gm-arm gm-arm-left"></div>
+                        <div class="gm-arm gm-arm-right">
+                            <!-- 手环设备 -->
+                            <div class="smart-wristband" id="wristband">
+                                <div class="wristband-screen"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="gm-legs">
+                        <div class="gm-leg gm-leg-left"><div class="gm-shoe"></div></div>
+                        <div class="gm-leg gm-leg-right"><div class="gm-shoe"></div></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 【中间层】SRv6 传输数据光带 -->
+            <div class="network-path">
+                <div class="path-line"></div>
+                <div class="srv6-packet" id="packet">
+                    <div class="packet-ef">急救信令</div>
+                    <div class="packet-trail"></div>
+                </div>
+            </div>
+
+            <!-- 【右侧 100vw】满屏监控抢救中心 -->
+            <div class="scene monitor-scene">
+                
+                <div class="monitor-wall"></div>
+                <div class="monitor-floor"></div>
+
+                <div class="command-desk">
+                    <div class="center-screen" id="center-screen">
+                        <div class="screen-head">社区综合调度大屏</div>
+                        <div class="screen-display" id="screen-display">一切正常</div>
+                    </div>
+                    <div class="desk-surface">
+                        <div class="keyboard"></div>
+                        <div class="coffee-cup"></div>
+                    </div>
+                </div>
+
+                <div class="operator-chair"></div>
+                <div class="operator" id="operator">
+                    <div class="op-head">
+                        <div class="op-headset"></div>
+                        <div class="op-face"><div class="op-eye"></div></div>
+                    </div>
+                    <div class="op-body"><div class="op-cross">✚</div></div>
+                    <div class="op-arm op-arm-left"></div>
+                    <div class="op-arm op-arm-right"></div>
+                    <div class="op-leg op-leg-left"></div>
+                    <div class="op-leg op-leg-right"></div>
+                </div>
+
+                <div class="siren-light" id="siren-light"></div>
+
+                <div class="dispatch-popups">
+                    <div class="popup popup-neighbor" id="pop-neighbor"><span class="icon">🏃</span> 邻居互助：发送至对门王阿姨手机</div>
+                    <div class="popup popup-family" id="pop-family"><span class="icon">📞</span> 家属联动：长子已接通电话 (优先)</div>
+                    <div class="popup popup-hospital" id="pop-hospital"><span class="icon">🚑</span> 120调度：获取精准定位，急救车已全速出发！</div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- 悬浮式透明控制栏 (不再占据屏幕上下空间) -->
+    <div class="control-panel">
+        <button class="btn btn-red" id="btn-trigger">🚨 模拟老人跌倒危机</button>
+        <button class="btn btn-gray" id="btn-reset">↺ 场景恢复</button>
+    </div>
+
+    <script src="cj.js"></script>
+</body>
+</html>
