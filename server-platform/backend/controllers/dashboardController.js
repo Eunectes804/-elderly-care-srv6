@@ -17,20 +17,41 @@ exports.getUsers = (req, res) => {
 // POST /api/users/login
 exports.login = (req, res) => {
     const { username, password, role } = req.body;
-    // 演示环境简化认证
-    if (username && password) {
-        res.json({
+
+    // 验证输入完整性
+    if (!username || !password) {
+        return res.status(400).json({ success: false, message: '账号和密码不能为空' });
+    }
+
+    // 角色白名单校验
+    const validRoles = ['nurse', 'network'];
+    const finalRole = validRoles.includes(role) ? role : 'nurse';
+
+    // 账号密码验证
+    const validCredentials = [
+        { username: 'admin0045', password: '2026abc_' },
+    ];
+
+    const matched = validCredentials.find(
+        c => c.username === username && c.password === password
+    );
+
+    if (matched) {
+        return res.json({
             success: true,
             data: {
-                token: 'jwt_demo_token_' + Date.now(),
-                user: { username, role: role || 'nurse' },
-                redirect: role === 'network' ? '/network.html' : '/frontend/caregiver/dashboard.html'
+                token: Buffer.from(`${username}:${Date.now()}`).toString('base64'),
+                user: { username, role: finalRole },
+                redirect: finalRole === 'network' ? 'network.html' : 'caregiver/dashboard.html'
             },
-            message: '登录成功，正在建立安全连接...'
+            message: '验证通过'
         });
-    } else {
-        res.status(401).json({ success: false, message: '用户名或密码错误' });
     }
+
+    // 验证失败 - 延迟响应防暴力破解
+    setTimeout(() => {
+        res.status(401).json({ success: false, message: '账号或密码错误' });
+    }, 800);
 };
 
 // POST /api/users/logout

@@ -75,15 +75,22 @@
                 <label class="form-label text-muted small fw-bold">账号</label>
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0"><i class="bi bi-person"></i></span>
-                    <input type="text" class="form-control border-start-0" placeholder="演示账户" value="demo_admin">
+                    <input type="text" class="form-control border-start-0" id="username" placeholder="请输入账号">
                 </div>
             </div>
             
-            <div class="mb-4">
+            <div class="mb-3">
                 <label class="form-label text-muted small fw-bold">密码</label>
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0"><i class="bi bi-key"></i></span>
-                    <input type="password" class="form-control border-start-0" placeholder="演示密码" value="******">
+                    <input type="password" class="form-control border-start-0" id="password" placeholder="请输入密码">
+                </div>
+            </div>
+
+            <div class="mb-3" id="login-error" style="display:none;">
+                <div class="alert alert-danger py-2 px-3 mb-0 small d-flex align-items-center gap-2">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span id="error-msg">账号或密码错误</span>
                 </div>
             </div>
             
@@ -110,14 +117,55 @@
 
         function login() {
             const btn = document.querySelector('.btn-login');
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 正在建立安全连接...';
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role-select').value;
+            const errDiv = document.getElementById('login-error');
+            const errMsg = document.getElementById('error-msg');
+
+            // 空值检查
+            if (!username || !password) {
+                errMsg.textContent = '请输入账号和密码';
+                errDiv.style.display = 'block';
+                return;
+            }
+
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> 正在验证身份...';
             btn.disabled = true;
-            
-            setTimeout(() => {
-                const role = document.getElementById('role-select').value;
-                window.location.href = role === 'nurse' ? 'caregiver/dashboard.html' : 'network.html';
-            }, 800);
+            errDiv.style.display = 'none';
+
+            // 调用后端进行真实验证
+            fetch('/api/users/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password, role })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> 验证通过，正在载入...';
+                    setTimeout(() => {
+                        window.location.href = role === 'nurse' ? 'caregiver/dashboard.html' : 'network.html';
+                    }, 500);
+                } else {
+                    errMsg.textContent = data.message || '账号或密码错误，请重试';
+                    errDiv.style.display = 'block';
+                    btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> 登录并载入环境';
+                    btn.disabled = false;
+                }
+            })
+            .catch(() => {
+                errMsg.textContent = '无法连接认证服务，请检查网络';
+                errDiv.style.display = 'block';
+                btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> 登录并载入环境';
+                btn.disabled = false;
+            });
         }
+
+        // 回车键快捷登录
+        document.getElementById('password').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') login();
+        });
     </script>
 </body>
 </html>
